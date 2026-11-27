@@ -2108,13 +2108,9 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
                 <span className="text-slate-500">Attendance Percentage:</span>
                 <span className="font-bold text-emerald-600">{selectedStudentProfile.attendancePct}%</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-slate-100">
+              <div className="flex justify-between py-1">
                 <span className="text-slate-500">Classes Attended:</span>
                 <span className="font-bold text-slate-700">{selectedStudentProfile.presentClasses} / {selectedStudentProfile.totalClasses}</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-slate-500">Submissions Completed:</span>
-                <span className="font-bold text-brand-600">{selectedStudentProfile.submissionsCount} Assignments</span>
               </div>
             </div>
 

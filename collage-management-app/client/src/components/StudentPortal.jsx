@@ -439,17 +439,6 @@ You can now authenticate directly through your institutional SSO from off-campus
             });
           }
         }
-        if (assRes.data && assRes.data.length > 0) {
-          initial.push({
-            id: `ass-${assRes.data[0].id}`,
-            type: 'assignment',
-            title: assRes.data[0].title,
-            code: assRes.data[0].subject?.code || 'ASG',
-            subtitle: `Due: ${assRes.data[0].deadline || 'Soon'} • ${assRes.data[0].submissionStatus}`,
-            timestamp: '2 hours ago',
-            data: assRes.data[0]
-          });
-        }
         setRecentItems(initial);
       } else {
         setRecentItems(parsedRecent);
@@ -2614,59 +2603,6 @@ You can now authenticate directly through your institutional SSO from off-campus
             <div className="pt-3 border-t border-slate-100 text-center text-[10px] text-slate-400 font-mono flex-shrink-0">
               Live College Notification Feed Active
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* --- MOCK FILE UPLOAD OVERLAY --- */}
-      {submittingAssignment && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-xl max-w-md w-full p-6 space-y-4 relative animate-fade-in-up">
-            <h3 className="text-lg font-bold font-heading text-slate-800">
-              Submit Homework Solution
-            </h3>
-            <p className="text-slate-500 text-xs leading-relaxed">
-              Task: {submittingAssignment.title} ({submittingAssignment.subject?.name})
-            </p>
-
-            <form onSubmit={handleAssignmentSubmit} className="space-y-4 text-sm">
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Simulated File Upload</label>
-                <div className="flex border border-slate-200 rounded-xl overflow-hidden bg-slate-50 items-center">
-                  <span className="p-2 text-slate-400 border-r border-slate-200">
-                    <Upload className="w-5 h-5" />
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Enter file name (e.g., solution_v1.pdf)"
-                    value={submitForm.filePath}
-                    onChange={(e) => setSubmitForm({ ...submitForm, filePath: e.target.value })}
-                    className="w-full p-2 bg-transparent focus:outline-none"
-                  />
-                </div>
-                <span className="text-[10px] text-slate-400 block mt-1">
-                  Type any filename to simulate uploading PDF solutions.
-                </span>
-              </div>
-
-              <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setSubmittingAssignment(null)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-slate-500 hover:bg-slate-50 font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-semibold shadow-sm flex items-center space-x-1"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>Transmit Solution</span>
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}

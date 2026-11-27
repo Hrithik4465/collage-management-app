@@ -209,12 +209,12 @@ export default function CourseOverview({
         {isUpcomingExpanded && (
           <div className="p-4 sm:p-5 pt-0 border-t border-slate-100 dark:border-slate-800 space-y-3 animate-fade-in-up">
             <div className="flex items-center justify-between pt-3 pb-1 text-xs">
-              <span className="font-bold text-slate-700 dark:text-slate-300">Active Deadlines & Schedule</span>
+              <span className="font-bold text-slate-700 dark:text-slate-300">Active Schedule & Notices</span>
               <button
-                onClick={() => onNavigateTab && onNavigateTab('assignments')}
+                onClick={() => onNavigateTab && onNavigateTab('overview')}
                 className="text-orange-600 dark:text-orange-400 hover:underline font-bold text-xs flex items-center space-x-1"
               >
-                <span>All Tasks</span>
+                <span>Overview</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -278,15 +278,15 @@ export default function CourseOverview({
                         ) : (
                           <button
                             onClick={() => {
-                              if (isQuiz) {
-                                onOpenQuiz ? onOpenQuiz(item.original) : onNavigateTab('quizzes');
-                              } else {
-                                onOpenAssignment ? onOpenAssignment(item.original) : onNavigateTab('assignments');
+                              if (isQuiz && onOpenQuiz) {
+                                onOpenQuiz(item.original);
+                              } else if (onNavigateTab) {
+                                onNavigateTab('overview');
                               }
                             }}
                             className="px-3.5 py-1.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center space-x-1"
                           >
-                            <span>{isQuiz ? 'Attempt Quiz' : 'Submit Task'}</span>
+                            <span>{isQuiz ? 'Attempt Quiz' : 'View Details'}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         )}
