@@ -652,8 +652,7 @@ export default function App() {
                     addNotification={addNotification} 
                     theme={theme} 
                     toggleTheme={toggleTheme} 
-                    activeTab={studentTab === 'settings' ? 'settings' : undefined}
-                    setActiveTab={setStudentTab}
+                    externalTab={studentTab === 'settings' ? 'settings' : undefined}
                   />
                 )}
                 {user.role === 'PARENT' && (
@@ -663,8 +662,7 @@ export default function App() {
                     theme={theme} 
                     toggleTheme={toggleTheme} 
                     user={user}
-                    activeTab={studentTab === 'settings' ? 'settings' : undefined}
-                    setActiveTab={setStudentTab}
+                    externalTab={studentTab === 'settings' ? 'settings' : undefined}
                   />
                 )}
                 {user.role === 'FACULTY' && (
@@ -674,8 +672,7 @@ export default function App() {
                     theme={theme} 
                     toggleTheme={toggleTheme} 
                     user={user}
-                    activeTab={studentTab === 'settings' ? 'settings' : undefined}
-                    setActiveTab={setStudentTab}
+                    externalTab={studentTab === 'settings' ? 'settings' : undefined}
                   />
                 )}
                 {user.role === 'STUDENT' && (

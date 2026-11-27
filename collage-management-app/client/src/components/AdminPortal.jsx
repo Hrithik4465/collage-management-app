@@ -11,12 +11,16 @@ export default function AdminPortal({
   addNotification,
   theme = 'light',
   toggleTheme = () => {},
-  activeTab: propActiveTab,
-  setActiveTab: propSetActiveTab
+  externalTab
 }) {
-  const [internalActiveTab, setInternalActiveTab] = useState('users');
-  const activeTab = propActiveTab !== undefined && propActiveTab !== '' ? propActiveTab : internalActiveTab;
-  const setActiveTab = propSetActiveTab || setInternalActiveTab;
+  const [activeTab, setActiveTab] = useState('users');
+
+  useEffect(() => {
+    if (externalTab) {
+      setActiveTab(externalTab);
+    }
+  }, [externalTab]);
+
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [stats, setStats] = useState({ students: 0, faculty: 0, courses: 0, departments: 0, attendanceRate: 100 });

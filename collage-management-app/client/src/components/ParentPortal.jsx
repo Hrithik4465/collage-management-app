@@ -14,12 +14,16 @@ export default function ParentPortal({
   theme = 'light', 
   toggleTheme = () => {}, 
   user,
-  activeTab: propActiveTab,
-  setActiveTab: propSetActiveTab
+  externalTab
 }) {
-  const [internalActiveTab, setInternalActiveTab] = useState('overview');
-  const activeTab = propActiveTab !== undefined && propActiveTab !== '' ? propActiveTab : internalActiveTab;
-  const setActiveTab = propSetActiveTab || setInternalActiveTab;
+  const [activeTab, setActiveTab] = useState('overview');
+
+  useEffect(() => {
+    if (externalTab) {
+      setActiveTab(externalTab);
+    }
+  }, [externalTab]);
+
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [children, setChildren] = useState([]);
