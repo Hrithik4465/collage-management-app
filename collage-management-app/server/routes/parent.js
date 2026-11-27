@@ -124,18 +124,30 @@ router.get('/child/:studentId/overview', async (req, res) => {
     const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const todayName = daysOfWeek[new Date().getDay()];
 
-    const todayClasses = await prisma.timetable.findMany({
+    const rawTodayClasses = await prisma.timetable.findMany({
       where: {
-        courseId: student.courseId,
         semesterId: student.semesterId,
         dayOfWeek: todayName,
+        subject: {
+          courseId: student.courseId,
+        },
       },
       include: {
-        subject: true,
-        faculty: { include: { user: { select: { name: true } } } },
+        subject: {
+          include: {
+            faculty: {
+              include: { user: { select: { name: true, email: true } } },
+            },
+          },
+        },
       },
       orderBy: { startTime: 'asc' },
     });
+
+    const todayClasses = rawTodayClasses.map((t) => ({
+      ...t,
+      faculty: t.subject?.faculty,
+    }));
 
     res.json({
       student,
@@ -324,21 +336,31 @@ router.get('/child/:studentId/timetable', async (req, res) => {
       return res.status(403).json({ error: 'Unauthorized: Access to this student record is denied' });
     }
 
-    const timetable = await prisma.timetable.findMany({
+    const rawTimetable = await prisma.timetable.findMany({
       where: {
-        courseId: student.courseId,
         semesterId: student.semesterId,
+        subject: {
+          courseId: student.courseId,
+        },
       },
       include: {
-        subject: true,
-        faculty: {
+        subject: {
           include: {
-            user: { select: { name: true, email: true } },
+            faculty: {
+              include: {
+                user: { select: { name: true, email: true } },
+              },
+            },
           },
         },
       },
       orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
     });
+
+    const timetable = rawTimetable.map((t) => ({
+      ...t,
+      faculty: t.subject?.faculty,
+    }));
 
     res.json(timetable);
   } catch (error) {
@@ -436,10 +458,6 @@ router.post('/child/:studentId/remarks', async (req, res) => {
         message,
         status: 'PENDING',
       },
-      include: {
-        student: { include: { user: true } },
-        parent: { include: { user: true } },
-      },
     });
 
     // Notify faculty if facultyId provided
@@ -479,13 +497,22 @@ router.get('/child/:studentId/remarks', async (req, res) => {
 
     const remarks = await prisma.parentRemark.findMany({
       where: { studentId },
-      include: {
-        faculty: { include: { user: { select: { name: true, email: true } } } },
-      },
       orderBy: { createdAt: 'desc' },
     });
 
-    res.json(remarks);
+    const facultyIds = [...new Set(remarks.map(r => r.facultyId).filter(Boolean))];
+    const faculties = facultyIds.length > 0 ? await prisma.faculty.findMany({
+      where: { id: { in: facultyIds } },
+      include: { user: { select: { name: true, email: true } } },
+    }) : [];
+    const facultyMap = new Map(faculties.map(f => [f.id, f]));
+
+    const enrichedRemarks = remarks.map(r => ({
+      ...r,
+      faculty: r.facultyId ? facultyMap.get(r.facultyId) || null : null,
+    }));
+
+    res.json(enrichedRemarks);
   } catch (error) {
     console.error('Fetch parent remarks error:', error);
     res.status(500).json({ error: 'Failed to fetch inquiry notes' });

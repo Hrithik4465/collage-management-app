@@ -271,7 +271,13 @@ export default function ParentPortal({ parentProfile, addNotification, theme, to
       {/* ========================================================================= */}
       {/* TAB 1: OVERVIEW */}
       {/* ========================================================================= */}
-      {activeTab === 'overview' && overviewData && (
+      {activeTab === 'overview' && (
+        !overviewData ? (
+          <div className="py-20 text-center space-y-4">
+            <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+            <p className="text-slate-500 font-semibold text-sm">Loading Child Overview & Academic Records...</p>
+          </div>
+        ) : (
         <div className="space-y-6 text-left">
           {/* Mandatory Low Attendance Alert (<75%) */}
           {overviewData.attendance.isAttendanceLow && (
@@ -456,6 +462,7 @@ export default function ParentPortal({ parentProfile, addNotification, theme, to
             </div>
           </div>
         </div>
+        )
       )}
 
       {/* ========================================================================= */}
