@@ -63,112 +63,6 @@ router.get('/attendance', async (req, res) => {
   }
 });
 
-// --- ASSIGNMENTS ---
-router.get('/assignments', async (req, res) => {
-  const studentId = req.user.profileId;
-
-  try {
-    // Get student details to know their course and semester
-    const student = await prisma.student.findUnique({
-      where: { id: studentId },
-    });
-
-    if (!student) return res.status(404).json({ error: 'Student profile not found' });
-
-    // Fetch assignments for student's course + semester
-    const assignments = await prisma.assignment.findMany({
-      include: {
-        subject: true,
-        submissions: {
-          where: { studentId },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    // Format output to return single submission details directly
-    const formatted = assignments.map((a) => {
-      const submission = a.submissions && a.submissions.length > 0 ? a.submissions[0] : null;
-      // remove submissions array from root assignment
-      const copy = { ...a };
-      delete copy.submissions;
-
-      return {
-        ...copy,
-        submissionStatus: submission ? submission.status : 'UNSUBMITTED',
-        submission: submission,
-      };
-    });
-
-    res.json(formatted);
-  } catch (error) {
-    console.error('Fetch student assignments error:', error);
-    res.status(500).json({ error: 'Failed to fetch assignments' });
-  }
-});
-
-// Submit Assignment
-router.post('/assignments/:assignmentId/submit', async (req, res) => {
-  const { assignmentId } = req.params;
-  const { filePath } = req.body; // Simulated filePath from client upload
-  const studentId = req.user.profileId;
-
-  if (!filePath) {
-    return res.status(400).json({ error: 'File path/name is required' });
-  }
-
-  try {
-    // Verify assignment exists and corresponds to student's course/semester
-    const assignment = await prisma.assignment.findUnique({
-      where: { id: assignmentId },
-      include: { subject: true },
-    });
-
-    if (!assignment) {
-      return res.status(404).json({ error: 'Assignment not found' });
-    }
-
-    // Check if submission already exists
-    const existing = await prisma.assignmentSubmission.findFirst({
-      where: {
-        assignmentId,
-        studentId,
-      },
-    });
-
-    let submission;
-    if (existing) {
-      // If it exists and has already been graded, we might prevent resubmission
-      if (existing.status === 'GRADED') {
-        return res.status(400).json({ error: 'Cannot update graded assignments' });
-      }
-
-      submission = await prisma.assignmentSubmission.update({
-        where: { id: existing.id },
-        data: {
-          filePath,
-          submittedAt: new Date(),
-          status: 'PENDING', // Reset status to pending review
-        },
-      });
-    } else {
-      submission = await prisma.assignmentSubmission.create({
-        data: {
-          assignmentId,
-          studentId,
-          filePath,
-          status: 'PENDING',
-        },
-      });
-    }
-
-    res.json(submission);
-  } catch (error) {
-    console.error('Submit assignment error:', error);
-    res.status(500).json({ error: 'Failed to submit assignment' });
-  }
-});
-
 // --- RESULTS (TRANSCRIPT) ---
 router.get('/results', async (req, res) => {
   const studentId = req.user.profileId;
@@ -497,36 +391,7 @@ router.get('/notifications-alerts', async (req, res) => {
       orderBy: { createdAt: 'desc' },
     });
 
-    // 2. Aggregate Assignment Deadlines Alerts
-    const assignments = await prisma.assignment.findMany({
-      where: {
-        subject: {
-          courseId: student.courseId,
-          semesterId: student.semesterId,
-        },
-      },
-      include: {
-        subject: { select: { name: true } },
-        submissions: { where: { studentId } },
-      },
-    });
-
-    const deadlineAlerts = [];
-    assignments.forEach((a) => {
-      const isSubmitted = a.submissions && a.submissions.length > 0;
-      if (!isSubmitted) {
-        deadlineAlerts.push({
-          id: `notif_assign_${a.id}`,
-          title: `Assignment Deadline: ${a.title}`,
-          message: `Pending submission for ${a.subject.name}. Target Deadline: ${a.deadline}`,
-          category: 'DEADLINE',
-          createdAt: a.createdAt,
-          read: false,
-        });
-      }
-    });
-
-    // 3. Aggregate Attendance Alerts
+    // 2. Aggregate Attendance Alerts
     const attendances = await prisma.attendance.findMany({
       where: { studentId },
       include: { subject: { select: { name: true } } },
@@ -548,7 +413,7 @@ router.get('/notifications-alerts', async (req, res) => {
       });
     }
 
-    // 4. Aggregate Exam Reminders
+    // 3. Aggregate Exam Reminders
     const exams = await prisma.exam.findMany({
       where: { semesterId: student.semesterId },
       include: { subject: { select: { name: true, code: true } } },
@@ -564,7 +429,7 @@ router.get('/notifications-alerts', async (req, res) => {
       read: false,
     }));
 
-    // 5. Aggregate Notices / Announcements
+    // 4. Aggregate Notices / Announcements
     const announcements = await prisma.announcement.findMany({
       where: {
         OR: [
@@ -588,7 +453,6 @@ router.get('/notifications-alerts', async (req, res) => {
 
     const allAlerts = [
       ...dbNotifications.map((n) => ({ ...n, category: 'GENERAL' })),
-      ...deadlineAlerts,
       ...attendanceAlerts,
       ...examReminders,
       ...noticeAlerts,

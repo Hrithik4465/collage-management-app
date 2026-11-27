@@ -120,175 +120,81 @@ router.get('/attendance-records', async (req, res) => {
   }
 });
 
-// --- ASSIGNMENTS ---
+// --- PARENT INQUIRIES & REMARKS ---
 
-// Create Assignment
-router.post('/assignments', async (req, res) => {
-  const { title, description, deadline, subjectId, filePath } = req.body;
+// Get Parent Remarks addressed to this Faculty or related to faculty's subjects
+router.get('/parent-remarks', async (req, res) => {
   const facultyId = req.user.profileId;
-
-  if (!title || !deadline || !subjectId) {
-    return res.status(400).json({ error: 'Title, deadline, and subjectId are required' });
-  }
-
   try {
-    const assignment = await prisma.assignment.create({
-      data: {
-        title,
-        description: description || '',
-        deadline,
-        filePath: filePath || null,
-        subjectId,
-        facultyId,
+    const remarks = await prisma.parentRemark.findMany({
+      where: {
+        OR: [
+          { facultyId },
+          { facultyId: null },
+        ],
       },
-    });
-
-    // Notify all students enrolled in this subject/course
-    const subject = await prisma.subject.findUnique({
-      where: { id: subjectId },
-    });
-
-    if (subject) {
-      const enrolledStudents = await prisma.student.findMany({
-        where: { courseId: subject.courseId, semesterId: subject.semesterId },
-        select: { userId: true },
-      });
-
-      if (enrolledStudents.length > 0) {
-        await prisma.notification.createMany({
-          data: enrolledStudents.map((s) => ({
-            title: `New Assignment: ${title}`,
-            message: `Assignment posted for ${subject.name}. Deadline: ${deadline}`,
-            userId: s.userId,
-          })),
-        });
-      }
-    }
-
-    res.status(201).json(assignment);
-  } catch (error) {
-    console.error('Create assignment error:', error);
-    res.status(500).json({ error: 'Failed to create assignment' });
-  }
-});
-
-// Get Assignments Created by this Faculty
-router.get('/assignments', async (req, res) => {
-  const facultyId = req.user.profileId;
-  try {
-    const assignments = await prisma.assignment.findMany({
-      where: { facultyId },
       include: {
-        subject: true,
-        submissions: {
-          select: { id: true },
+        parent: { include: { user: { select: { name: true, email: true } } } },
+        student: {
+          include: {
+            user: { select: { name: true } },
+            course: true,
+            semester: true,
+          },
         },
       },
       orderBy: { createdAt: 'desc' },
     });
-    res.json(assignments);
+    res.json(remarks);
   } catch (error) {
-    console.error('Fetch assignments error:', error);
-    res.status(500).json({ error: 'Failed to fetch assignments' });
+    console.error('Fetch parent remarks error:', error);
+    res.status(500).json({ error: 'Failed to fetch parent remarks' });
   }
 });
 
-// Delete Assignment
-router.delete('/assignments/:id', async (req, res) => {
+// Acknowledge or Reply to Parent Remark
+router.put('/parent-remarks/:id/reply', async (req, res) => {
+  const { id } = req.params;
+  const { reply, status } = req.body; // status: ACKNOWLEDGED | RESOLVED
+  const facultyId = req.user.profileId;
+
   try {
-    const assignment = await prisma.assignment.findUnique({
-      where: { id: req.params.id },
-    });
-
-    if (!assignment || assignment.facultyId !== req.user.profileId) {
-      return res.status(404).json({ error: 'Assignment not found' });
-    }
-
-    await prisma.assignment.delete({
-      where: { id: req.params.id },
-    });
-
-    res.json({ message: 'Assignment deleted successfully' });
-  } catch (error) {
-    console.error('Delete assignment error:', error);
-    res.status(500).json({ error: 'Failed to delete assignment' });
-  }
-});
-
-// Get Submissions for an Assignment
-router.get('/assignments/:id/submissions', async (req, res) => {
-  try {
-    const assignment = await prisma.assignment.findUnique({
-      where: { id: req.params.id },
-    });
-
-    if (!assignment || assignment.facultyId !== req.user.profileId) {
-      return res.status(404).json({ error: 'Assignment not found' });
-    }
-
-    const submissions = await prisma.assignmentSubmission.findMany({
-      where: { assignmentId: req.params.id },
+    const remark = await prisma.parentRemark.findUnique({
+      where: { id },
       include: {
-        student: {
-          include: {
-            user: { select: { name: true, email: true } },
-          },
+        parent: { include: { user: true } },
+        student: { include: { user: true } },
+      },
+    });
+
+    if (!remark) {
+      return res.status(404).json({ error: 'Remark not found' });
+    }
+
+    const updated = await prisma.parentRemark.update({
+      where: { id },
+      data: {
+        facultyId: facultyId || remark.facultyId,
+        facultyReply: reply || remark.facultyReply,
+        status: status || 'ACKNOWLEDGED',
+      },
+    });
+
+    // Notify Parent
+    if (remark.parent?.user) {
+      await prisma.notification.create({
+        data: {
+          title: `Faculty Response: ${remark.subject}`,
+          message: reply ? `Professor replied: "${reply}"` : `Your inquiry for ${remark.student.user.name} has been marked as ${status || 'ACKNOWLEDGED'}.`,
+          userId: remark.parent.user.id,
         },
-      },
-      orderBy: { submittedAt: 'desc' },
-    });
-
-    res.json(submissions);
-  } catch (error) {
-    console.error('Fetch submissions error:', error);
-    res.status(500).json({ error: 'Failed to fetch submissions' });
-  }
-});
-
-// Grade Submission
-router.put('/submissions/:submissionId/grade', async (req, res) => {
-  const { grade, remarks } = req.body;
-  const { submissionId } = req.params;
-
-  if (!grade) {
-    return res.status(400).json({ error: 'Grade is required' });
-  }
-
-  try {
-    const submission = await prisma.assignmentSubmission.findUnique({
-      where: { id: submissionId },
-      include: {
-        assignment: true,
-        student: true,
-      },
-    });
-
-    if (!submission || submission.assignment.facultyId !== req.user.profileId) {
-      return res.status(404).json({ error: 'Submission not found or unauthorized' });
+      });
     }
 
-    const updatedSubmission = await prisma.assignmentSubmission.update({
-      where: { id: submissionId },
-      data: {
-        status: 'GRADED',
-        grade,
-        remarks,
-      },
-    });
-
-    // Notify Student
-    await prisma.notification.create({
-      data: {
-        title: 'Assignment Graded',
-        message: `Your submission for "${submission.assignment.title}" has been graded. Grade: ${grade}`,
-        userId: submission.student.userId,
-      },
-    });
-
-    res.json(updatedSubmission);
+    res.json(updated);
   } catch (error) {
-    console.error('Grade submission error:', error);
-    res.status(500).json({ error: 'Failed to grade submission' });
+    console.error('Reply parent remark error:', error);
+    res.status(500).json({ error: 'Failed to update parent remark' });
   }
 });
 
@@ -836,10 +742,6 @@ router.get('/gradebook', async (req, res) => {
       include: {
         user: { select: { name: true, email: true } },
         results: { where: { subjectId: selectedSubject.id } },
-        submissions: {
-          where: { assignment: { subjectId: selectedSubject.id } },
-          include: { assignment: { select: { title: true } } }
-        },
         quizSubmissions: {
           where: { quiz: { subjectId: selectedSubject.id } },
           include: { quiz: { select: { title: true } } }
@@ -857,12 +759,18 @@ router.get('/gradebook', async (req, res) => {
       let quizMarks = 0, quizMax = 0;
       s.quizSubmissions.forEach(q => { quizMarks += q.score; quizMax += q.maxScore; });
 
-      // Total Weighted Score (60% Exams + 20% Quizzes + 20% Assignments)
+      // Total Weighted Score (70% Exams + 30% Quizzes, or pure Exam if no quiz)
       const examPct = examMax > 0 ? (examMarks / examMax) * 100 : 0;
       const quizPct = quizMax > 0 ? (quizMarks / quizMax) * 100 : 0;
-      const assignPct = s.submissions.length > 0 ? 85 : 0; // standard default assignment score
 
-      const overallPct = Math.round((examPct * 0.6) + (quizPct * 0.2) + (assignPct * 0.2));
+      let overallPct = 0;
+      if (examMax > 0 && quizMax > 0) {
+        overallPct = Math.round((examPct * 0.7) + (quizPct * 0.3));
+      } else if (examMax > 0) {
+        overallPct = Math.round(examPct);
+      } else if (quizMax > 0) {
+        overallPct = Math.round(quizPct);
+      }
 
       let grade = 'F', gpa = 0.0;
       if (overallPct >= 90) { grade = 'A+'; gpa = 4.0; }
@@ -879,7 +787,6 @@ router.get('/gradebook', async (req, res) => {
         section: s.section,
         examScore: examMax > 0 ? `${examMarks}/${examMax}` : 'N/A',
         quizScore: quizMax > 0 ? `${quizMarks}/${quizMax}` : 'N/A',
-        assignmentsCount: `${s.submissions.length} submitted`,
         overallPct,
         grade,
         gpa

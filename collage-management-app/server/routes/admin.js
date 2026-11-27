@@ -6,9 +6,9 @@ const { authenticateJWT, requireRole } = require('../middleware/auth');
 const router = express.Router();
 const prisma = new PrismaClient();
 
-// Apply Admin / Co-Admin Role Check to all routes in this file
+// Apply Admin / Super Admin Role Check to all routes in this file
 router.use(authenticateJWT);
-router.use(requireRole(['ADMIN', 'CO_ADMIN']));
+router.use(requireRole(['ADMIN', 'SUPER_ADMIN']));
 
 // --- STATISTICS ---
 router.get('/stats', async (req, res) => {
@@ -756,49 +756,250 @@ router.get('/reports/attendance', async (req, res) => {
   }
 });
 
-// 6. Assignment Monitoring Metrics
-router.get('/assignments/monitoring', async (req, res) => {
+// --- SUPER ADMIN MANAGEMENT & CONTROLS ---
+
+// Middleware: Guard for Super Admin only operations
+const requireSuperAdmin = (req, res, next) => {
+  if (req.user.role !== 'SUPER_ADMIN') {
+    return res.status(403).json({ error: 'Super Admin access required for this operation.' });
+  }
+  next();
+};
+
+// List all Admin Accounts (Super Admin only)
+router.get('/superadmin/admins', requireSuperAdmin, async (req, res) => {
   try {
-    const assignments = await prisma.assignment.findMany({
-      include: {
-        subject: true,
-        faculty: {
-          include: {
-            user: { select: { name: true, email: true } },
-          },
-        },
-        submissions: true,
+    const admins = await prisma.user.findMany({
+      where: { role: 'ADMIN' },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        createdAt: true,
       },
       orderBy: { createdAt: 'desc' },
     });
+    res.json(admins);
+  } catch (error) {
+    console.error('Fetch admins error:', error);
+    res.status(500).json({ error: 'Failed to fetch admin accounts' });
+  }
+});
 
-    const totalStudents = await prisma.student.count();
+// Create new Admin Account (Super Admin only)
+router.post('/superadmin/admins', requireSuperAdmin, async (req, res) => {
+  const { name, email, password } = req.body;
+  if (!name || !email || !password) {
+    return res.status(400).json({ error: 'Name, email, and password are required' });
+  }
 
-    const monitoringData = assignments.map((a) => {
-      const submissionCount = a.submissions.length;
-      const gradedCount = a.submissions.filter((sub) => sub.status === 'GRADED').length;
-      const pendingCount = submissionCount - gradedCount;
-      const submissionRate = totalStudents > 0 ? Math.round((submissionCount / totalStudents) * 100) : 0;
+  try {
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      return res.status(400).json({ error: 'User with this email already exists' });
+    }
 
-      return {
-        id: a.id,
-        title: a.title,
-        description: a.description,
-        deadline: a.deadline,
-        subjectName: a.subject?.name || '',
-        subjectCode: a.subject?.code || '',
-        facultyName: a.faculty?.user?.name || '',
-        submissionCount,
-        gradedCount,
-        pendingCount,
-        submissionRate,
-      };
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const adminUser = await prisma.user.create({
+      data: {
+        name,
+        email,
+        password: hashedPassword,
+        role: 'ADMIN',
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        createdAt: true,
+      },
     });
 
-    res.json(monitoringData);
+    res.status(201).json(adminUser);
   } catch (error) {
-    console.error('Assignment monitoring error:', error);
-    res.status(500).json({ error: 'Failed to fetch assignment monitoring metrics' });
+    console.error('Create admin error:', error);
+    res.status(500).json({ error: 'Failed to create admin user' });
+  }
+});
+
+// Delete Admin Account (Super Admin only)
+router.delete('/superadmin/admins/:id', requireSuperAdmin, async (req, res) => {
+  try {
+    const admin = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!admin || admin.role !== 'ADMIN') {
+      return res.status(404).json({ error: 'Admin account not found or cannot delete super admin' });
+    }
+
+    await prisma.user.delete({ where: { id: req.params.id } });
+    res.json({ message: 'Admin account removed successfully' });
+  } catch (error) {
+    console.error('Delete admin error:', error);
+    res.status(500).json({ error: 'Failed to remove admin' });
+  }
+});
+
+// Overall Campus Metrics & System Audit (Super Admin + Admin)
+router.get('/superadmin/system-stats', async (req, res) => {
+  try {
+    const userRoleCounts = await prisma.user.groupBy({
+      by: ['role'],
+      _count: { id: true },
+    });
+
+    const studentCount = await prisma.student.count();
+    const facultyCount = await prisma.faculty.count();
+    const parentCount = await prisma.parent.count();
+    const courseCount = await prisma.course.count();
+    const departmentCount = await prisma.department.count();
+    const totalAttendances = await prisma.attendance.count();
+    const totalResults = await prisma.result.count();
+    const totalInquiries = await prisma.parentRemark.count();
+
+    const rolesMap = {};
+    userRoleCounts.forEach((r) => {
+      rolesMap[r.role] = r._count.id;
+    });
+
+    res.json({
+      rolesMap,
+      counts: {
+        students: studentCount,
+        faculty: facultyCount,
+        parents: parentCount,
+        courses: courseCount,
+        departments: departmentCount,
+        attendances: totalAttendances,
+        results: totalResults,
+        parentInquiries: totalInquiries,
+      },
+      systemStatus: 'ONLINE',
+      dbVersion: 'Neon PostgreSQL 16',
+      environment: 'Production Cloud Cluster',
+    });
+  } catch (error) {
+    console.error('System stats error:', error);
+    res.status(500).json({ error: 'Failed to fetch system stats' });
+  }
+});
+
+// --- PARENT DIRECTORY & STUDENT LINKING ---
+
+// List all parents with linked children
+router.get('/parents', async (req, res) => {
+  try {
+    const parents = await prisma.parent.findMany({
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        students: {
+          include: {
+            user: { select: { name: true, email: true } },
+            department: true,
+            course: true,
+            semester: true,
+          },
+        },
+        parentRemarks: {
+          take: 3,
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json(parents);
+  } catch (error) {
+    console.error('Fetch parents error:', error);
+    res.status(500).json({ error: 'Failed to fetch parents directory' });
+  }
+});
+
+// Create Parent Account & Link Student
+router.post('/parents', async (req, res) => {
+  const { name, email, password, phone, occupation, address, studentRollNumber } = req.body;
+  if (!name || !email || !password) {
+    return res.status(400).json({ error: 'Name, email, and password are required' });
+  }
+
+  try {
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      return res.status(400).json({ error: 'User with this email already exists' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const newUser = await prisma.user.create({
+      data: {
+        name,
+        email,
+        password: hashedPassword,
+        role: 'PARENT',
+      },
+    });
+
+    const newParent = await prisma.parent.create({
+      data: {
+        userId: newUser.id,
+        phone: phone || null,
+        occupation: occupation || null,
+        address: address || null,
+      },
+      include: { user: true },
+    });
+
+    // If student roll number provided, link student
+    if (studentRollNumber) {
+      const student = await prisma.student.findUnique({
+        where: { rollNumber: studentRollNumber.trim().toUpperCase() },
+      });
+      if (student) {
+        await prisma.student.update({
+          where: { id: student.id },
+          data: { parentId: newParent.id },
+        });
+      }
+    }
+
+    res.status(201).json(newParent);
+  } catch (error) {
+    console.error('Create parent error:', error);
+    res.status(500).json({ error: 'Failed to create parent account' });
+  }
+});
+
+// Link Student to Parent by Roll Number
+router.post('/parents/link', async (req, res) => {
+  const { parentId, rollNumber } = req.body;
+  if (!parentId || !rollNumber) {
+    return res.status(400).json({ error: 'Parent ID and Student Roll Number are required' });
+  }
+
+  try {
+    const student = await prisma.student.findUnique({
+      where: { rollNumber: rollNumber.trim().toUpperCase() },
+      include: { user: true },
+    });
+
+    if (!student) {
+      return res.status(404).json({ error: `Student with roll number "${rollNumber}" not found` });
+    }
+
+    const updatedStudent = await prisma.student.update({
+      where: { id: student.id },
+      data: { parentId },
+      include: {
+        user: true,
+        parent: { include: { user: true } },
+      },
+    });
+
+    res.json({
+      message: `Student ${student.user.name} (${student.rollNumber}) successfully linked to parent.`,
+      student: updatedStudent,
+    });
+  } catch (error) {
+    console.error('Link student error:', error);
+    res.status(500).json({ error: 'Failed to link student to parent' });
   }
 });
 

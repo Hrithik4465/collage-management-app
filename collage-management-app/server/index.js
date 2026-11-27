@@ -8,6 +8,7 @@ const commonRoutes = require('./routes/common');
 const adminRoutes = require('./routes/admin');
 const facultyRoutes = require('./routes/faculty');
 const studentRoutes = require('./routes/student');
+const parentRoutes = require('./routes/parent');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -35,6 +36,7 @@ app.use(['/api/common', '/common'], commonRoutes);
 app.use(['/api/admin', '/admin'], adminRoutes);
 app.use(['/api/faculty', '/faculty'], facultyRoutes);
 app.use(['/api/student', '/student'], studentRoutes);
+app.use(['/api/parent', '/parent'], parentRoutes);
 
 // Serve static frontend assets from public directory
 app.use(express.static(path.join(__dirname, 'public')));

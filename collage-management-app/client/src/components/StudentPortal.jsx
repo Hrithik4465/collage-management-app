@@ -228,7 +228,6 @@ You can now authenticate directly through your institutional SSO from off-campus
   const [attendance, setAttendance] = useState({ overallPercentage: 100, totalClasses: 0, totalPresent: 0, subjects: [] });
   const [schedule, setSchedule] = useState([]);
   const [notices, setNotices] = useState([]);
-  const [assignments, setAssignments] = useState([]);
   const [exams, setExams] = useState([]);
   const [results, setResults] = useState([]);
   const [feeData, setFeeData] = useState({ feeRecords: [], summary: { totalPaid: 0, totalPending: 0, totalOverdue: 0 } });
@@ -306,10 +305,6 @@ You can now authenticate directly through your institutional SSO from off-campus
   const [showNotificationDrawer, setShowNotificationDrawer] = useState(false);
   const [notifCategoryFilter, setNotifCategoryFilter] = useState('ALL');
 
-  // Submission overlay
-  const [submittingAssignment, setSubmittingAssignment] = useState(null);
-  const [submitForm, setSubmitForm] = useState({ filePath: '' });
-
   useEffect(() => {
     fetchDashboardData();
     fetchNotificationAlerts();
@@ -320,8 +315,6 @@ You can now authenticate directly through your institutional SSO from off-campus
     if (activeTab === 'dashboard' || activeTab === 'courses') {
       fetchDashboardData();
       fetchQuizzes();
-    } else if (activeTab === 'assignments') {
-      fetchAssignments();
     } else if (activeTab === 'quizzes') {
       fetchQuizzes();
     } else if (activeTab === 'results') {
@@ -390,11 +383,7 @@ You can now authenticate directly through your institutional SSO from off-campus
       const noteRes = await api.get('/common/announcements');
       setNotices(noteRes.data.slice(0, 5)); // top 5 notices
 
-      // 4. Fetch assignments
-      const assRes = await api.get('/student/assignments');
-      setAssignments(assRes.data);
-
-      // 5. Fetch exams
+      // 4. Fetch exams
       const examRes = await api.get('/common/exams');
       setExams(examRes.data);
 
@@ -521,15 +510,6 @@ You can now authenticate directly through your institutional SSO from off-campus
     window.print();
   };
 
-  const fetchAssignments = async () => {
-    try {
-      const res = await api.get('/student/assignments');
-      setAssignments(res.data);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   const fetchResults = async () => {
     try {
       const res = await api.get('/student/results');
@@ -569,31 +549,12 @@ You can now authenticate directly through your institutional SSO from off-campus
     }
   };
 
-  const handleAssignmentSubmit = async (e) => {
-    e.preventDefault();
-    if (!submitForm.filePath) {
-      addNotification('Error', 'Please input a filename or paste a link', 'error');
-      return;
-    }
-    try {
-      await api.post(`/student/assignments/${submittingAssignment.id}/submit`, submitForm);
-      addNotification('Success', 'Assignment submitted successfully for review', 'success');
-      setSubmittingAssignment(null);
-      setSubmitForm({ filePath: '' });
-      fetchAssignments();
-      fetchDashboardData();
-    } catch (err) {
-      addNotification('Error', err.response?.data?.error || 'Failed to submit assignment', 'error');
-    }
-  };
-
   const studentNavTabs = [
     { id: 'dashboard', label: 'Dashboard', icon: BookOpen },
     { id: 'courses', label: 'Course Overview', icon: GraduationCap },
     { id: 'attendance', label: 'Attendance', icon: CheckSquare },
     { id: 'results', label: 'Grades & Report', icon: Award },
     { id: 'exams', label: 'Exam Schedule', icon: Calendar },
-    { id: 'assignments', label: 'Assignments', icon: FileText },
     { id: 'quizzes', label: 'Online Tests', icon: HelpCircle },
     { id: 'notices', label: 'Notice Board', icon: Bell },
     { id: 'certificates', label: 'Certificates', icon: FileBadge },
@@ -881,7 +842,6 @@ You can now authenticate directly through your institutional SSO from off-campus
           {/* MSSU LMS / Moodle Style: Recently accessed items & Course overview with progress line */}
           <CourseOverview
             subjects={subjects}
-            assignments={assignments}
             quizzes={quizzes}
             studyMaterials={studyMaterials}
             attendance={attendance}
@@ -890,20 +850,6 @@ You can now authenticate directly through your institutional SSO from off-campus
             starredCourses={starredCourses}
             onToggleStarCourse={toggleStarCourse}
             onNavigateTab={setActiveTab}
-            onOpenAssignment={(assign) => {
-              recordRecentAccess({
-                id: `ass-${assign.id}`,
-                type: 'assignment',
-                title: assign.title,
-                code: assign.subject?.code || 'ASG',
-                subtitle: `Due: ${assign.deadline || 'Soon'} • ${assign.submissionStatus}`,
-                timestamp: 'Just now',
-                data: assign
-              });
-              setActiveTab('assignments');
-              setSubmittingAssignment(assign);
-              setSubmitForm({ filePath: assign.submission?.filePath || '' });
-            }}
             onOpenQuiz={(quiz) => {
               recordRecentAccess({
                 id: `quiz-${quiz.id}`,
@@ -923,12 +869,6 @@ You can now authenticate directly through your institutional SSO from off-campus
               recordRecentAccess(item);
               if (item.type === 'course') {
                 setActiveTab('courses');
-              } else if (item.type === 'assignment') {
-                setActiveTab('assignments');
-                if (item.data) {
-                  setSubmittingAssignment(item.data);
-                  setSubmitForm({ filePath: item.data.submission?.filePath || '' });
-                }
               } else if (item.type === 'quiz') {
                 setActiveTab('quizzes');
                 if (item.data) {
@@ -1109,7 +1049,6 @@ You can now authenticate directly through your institutional SSO from off-campus
         <div className="animate-fade-in-up">
           <CourseOverview
             subjects={subjects}
-            assignments={assignments}
             quizzes={quizzes}
             attendance={attendance}
             schedule={schedule}
@@ -1117,20 +1056,6 @@ You can now authenticate directly through your institutional SSO from off-campus
             starredCourses={starredCourses}
             onToggleStarCourse={toggleStarCourse}
             onNavigateTab={setActiveTab}
-            onOpenAssignment={(assign) => {
-              recordRecentAccess({
-                id: `ass-${assign.id}`,
-                type: 'assignment',
-                title: assign.title,
-                code: assign.subject?.code || 'ASG',
-                subtitle: `Due: ${assign.deadline || 'Soon'} • ${assign.submissionStatus}`,
-                timestamp: 'Just now',
-                data: assign
-              });
-              setActiveTab('assignments');
-              setSubmittingAssignment(assign);
-              setSubmitForm({ filePath: assign.submission?.filePath || '' });
-            }}
             onOpenQuiz={(quiz) => {
               recordRecentAccess({
                 id: `quiz-${quiz.id}`,
@@ -1148,9 +1073,7 @@ You can now authenticate directly through your institutional SSO from off-campus
             recentItems={recentItems}
             onRecentItemClick={(item) => {
               recordRecentAccess(item);
-              if (item.type === 'assignment') {
-                setActiveTab('assignments');
-              } else if (item.type === 'quiz') {
+              if (item.type === 'quiz') {
                 setActiveTab('quizzes');
               }
             }}
@@ -1197,104 +1120,6 @@ You can now authenticate directly through your institutional SSO from off-campus
                 </div>
               ))
             )}
-          </div>
-        </div>
-      )}
-
-      {/* Tab: Assignments Submission */}
-      {activeTab === 'assignments' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4 animate-fade-in-up">
-          <h2 className="text-xl font-bold font-heading text-slate-800 text-left">Academic Assignments Checklist</h2>
-
-          <div className="overflow-x-auto rounded-xl border border-slate-100">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="bg-slate-50 text-slate-500 text-xs font-semibold uppercase tracking-wider border-b border-slate-100">
-                  <th className="p-4">Assignment & Subject</th>
-                  <th className="p-4">Instructions</th>
-                  <th className="p-4 font-mono">Deadline</th>
-                  <th className="p-4">Review Status</th>
-                  <th className="p-4">Grade & Remarks</th>
-                  <th className="p-4 text-center">Submission Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {assignments.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400">
-                      No assignments published for this semester.
-                    </td>
-                  </tr>
-                ) : (
-                  assignments.map((assign) => {
-                    const isGraded = assign.submissionStatus === 'GRADED';
-                    const isSubmitted = assign.submissionStatus === 'PENDING' || isGraded;
-                    return (
-                      <tr key={assign.id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="p-4">
-                          <div className="font-semibold text-slate-800">{assign.title}</div>
-                          <div className="text-xs text-slate-400">{assign.subject?.name}</div>
-                        </td>
-                        <td className="p-4">
-                          <p className="text-xs text-slate-500 max-w-xs">{assign.description || 'No instruction attached.'}</p>
-                          {assign.filePath && (
-                            <a 
-                              href="#"
-                              onClick={(e) => { e.preventDefault(); addNotification('Downloaded', `Downloading study resources: ${assign.filePath}`, 'success'); }}
-                              className="text-xs text-brand-600 hover:underline inline-flex items-center space-x-1 font-semibold mt-1.5"
-                            >
-                              <BookOpen className="w-3 h-3" />
-                              <span>{assign.filePath}</span>
-                            </a>
-                          )}
-                        </td>
-                        <td className="p-4 font-mono text-slate-500 text-xs">{assign.deadline}</td>
-                        <td className="p-4">
-                          <span className={`inline-flex px-2.5 py-0.5 rounded text-xs font-bold ${
-                            assign.submissionStatus === 'GRADED' 
-                              ? 'bg-emerald-50 text-emerald-700' 
-                              : assign.submissionStatus === 'PENDING'
-                                ? 'bg-amber-50 text-amber-700'
-                                : 'bg-slate-100 text-slate-600'
-                          }`}>
-                            {assign.submissionStatus}
-                          </span>
-                        </td>
-                        <td className="p-4">
-                          {isGraded ? (
-                            <div>
-                              <div className="font-bold text-slate-800 text-xs">Grade: {assign.submission?.grade}</div>
-                              <div className="text-slate-400 text-[10px] italic leading-normal">{assign.submission?.remarks}</div>
-                            </div>
-                          ) : (
-                            <span className="text-slate-400 text-xs">-</span>
-                          )}
-                        </td>
-                        <td className="p-4 text-center">
-                          {isGraded ? (
-                            <span className="text-slate-400 text-xs font-semibold flex items-center justify-center space-x-1">
-                              <Check className="w-4 h-4 text-emerald-500" />
-                              <span>Graded Locked</span>
-                            </span>
-                          ) : (
-                            <button
-                              onClick={() => { setSubmittingAssignment(assign); setSubmitForm({ filePath: assign.submission?.filePath || '' }); }}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm ${
-                                isSubmitted 
-                                  ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' 
-                                  : 'bg-brand-600 text-white hover:bg-brand-700'
-                              }`}
-                            >
-                              {isSubmitted ? 'Resubmit Work' : 'Upload Submission'}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
           </div>
         </div>
       )}

@@ -3,7 +3,7 @@ import api from '../utils/api';
 import { 
   Calendar, CheckSquare, FileText, Award, AlertCircle, Plus, ChevronRight, Download, Send, Check,
   Users, History, BarChart3, HelpCircle, FileSpreadsheet, Search, Trash2, Eye, AlertTriangle, TrendingUp, CheckCircle, CheckCircle2, Sparkles, Filter, Clock, PanelLeftClose, PanelLeftOpen, Menu,
-  BookOpen, Upload, FolderPlus, Link2, FileDown, ExternalLink, Layers, Copy, FileCode
+  BookOpen, Upload, FolderPlus, Link2, FileDown, ExternalLink, Layers, Copy, FileCode, MessageSquare
 } from 'lucide-react';
 
 export default function FacultyPortal({ facultyProfile, addNotification }) {
@@ -22,13 +22,12 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
   const [attendanceRecords, setAttendanceRecords] = useState({});
   const [isAttendanceEditable, setIsAttendanceEditable] = useState(true);
 
-  // Assignments state
-  const [assignments, setAssignments] = useState([]);
-  const [newAssignment, setNewAssignment] = useState({ title: '', description: '', deadline: '', subjectId: '', filePath: '' });
-  const [selectedAssignment, setSelectedAssignment] = useState(null);
-  const [submissions, setSubmissions] = useState([]);
-  const [gradingSubmission, setGradingSubmission] = useState(null);
-  const [gradingForm, setGradingForm] = useState({ grade: '', remarks: '' });
+  // Parent Inquiries & Remarks state
+  const [parentRemarks, setParentRemarks] = useState([]);
+  const [selectedRemark, setSelectedRemark] = useState(null);
+  const [replyText, setReplyText] = useState('');
+  const [replyStatus, setReplyStatus] = useState('ACKNOWLEDGED');
+  const [submittingReply, setSubmittingReply] = useState(false);
 
   // Marks upload state
   const [selectedSubjectForMarks, setSelectedSubjectForMarks] = useState('');
@@ -148,8 +147,8 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
       fetchQuizzes();
     } else if (activeTab === 'gradebook') {
       fetchGradebook();
-    } else if (activeTab === 'assignments') {
-      fetchAssignments();
+    } else if (activeTab === 'parent_remarks') {
+      fetchParentRemarks();
     } else if (activeTab === 'marks') {
       fetchExams();
     } else if (activeTab === 'study_materials') {
@@ -334,7 +333,7 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
       addNotification('Warning', 'No gradebook data available to export', 'warning');
       return;
     }
-    const headers = ['Roll Number', 'Student Name', 'Email', 'Section', 'Exam Score', 'Quiz Score', 'Assignments', 'Overall %', 'Grade', 'GPA'];
+    const headers = ['Roll Number', 'Student Name', 'Email', 'Section', 'Exam Score', 'Quiz Score', 'Overall %', 'Grade', 'GPA'];
     const csvRows = [headers.join(',')];
 
     gradebookData.gradebook.forEach(row => {
@@ -345,7 +344,6 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
         `"${row.section}"`,
         `"${row.examScore}"`,
         `"${row.quizScore}"`,
-        `"${row.assignmentsCount}"`,
         `"${row.overallPct}%"`,
         `"${row.grade}"`,
         `"${row.gpa}"`
@@ -419,52 +417,34 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
     }
   };
 
-  // Assignments logic
-  const fetchAssignments = async () => {
+  // Parent Inquiries logic
+  const fetchParentRemarks = async () => {
     try {
-      const res = await api.get('/faculty/assignments');
-      setAssignments(res.data);
+      const res = await api.get('/faculty/parent-remarks');
+      setParentRemarks(res.data);
+    } catch (err) {
+      console.error('Fetch parent remarks error:', err);
+    }
+  };
+
+  const handleReplyRemark = async (e) => {
+    e.preventDefault();
+    if (!selectedRemark) return;
+    try {
+      setSubmittingReply(true);
+      await api.put(`/faculty/parent-remarks/${selectedRemark.id}/reply`, {
+        reply: replyText,
+        status: replyStatus,
+      });
+      addNotification('Success', 'Response transmitted to parent', 'success');
+      setSelectedRemark(null);
+      setReplyText('');
+      fetchParentRemarks();
     } catch (err) {
       console.error(err);
-    }
-  };
-
-  const handleCreateAssignment = async (e) => {
-    e.preventDefault();
-    if (!newAssignment.subjectId) {
-      addNotification('Warning', 'Please select a subject', 'warning');
-      return;
-    }
-    try {
-      await api.post('/faculty/assignments', newAssignment);
-      addNotification('Success', 'Assignment posted successfully', 'success');
-      setNewAssignment({ title: '', description: '', deadline: '', subjectId: '', filePath: '' });
-      fetchAssignments();
-    } catch (err) {
-      addNotification('Error', 'Failed to create assignment', 'error');
-    }
-  };
-
-  const viewSubmissions = async (assignment) => {
-    setSelectedAssignment(assignment);
-    try {
-      const res = await api.get(`/faculty/assignments/${assignment.id}/submissions`);
-      setSubmissions(res.data);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const submitGrading = async (e) => {
-    e.preventDefault();
-    try {
-      await api.put(`/faculty/submissions/${gradingSubmission.id}/grade`, gradingForm);
-      addNotification('Success', 'Submission graded successfully', 'success');
-      setGradingSubmission(null);
-      setGradingForm({ grade: '', remarks: '' });
-      viewSubmissions(selectedAssignment);
-    } catch (err) {
-      addNotification('Error', 'Failed to submit grade', 'error');
+      addNotification('Error', 'Failed to submit response', 'error');
+    } finally {
+      setSubmittingReply(false);
     }
   };
 
@@ -568,7 +548,7 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
   const facultyNavTabs = [
     { id: 'students', label: 'Student List', icon: Users },
     { id: 'study_materials', label: 'Study Materials', icon: BookOpen },
-    { id: 'assignments', label: 'Assignments Review', icon: FileText },
+    { id: 'parent_remarks', label: 'Parent Inquiries', icon: MessageSquare },
     { id: 'quiz_creator', label: 'Quiz Creator', icon: Plus },
     { id: 'quizzes', label: 'Online Tests', icon: HelpCircle },
     { id: 'attendance', label: 'Mark Attendance', icon: CheckSquare },
@@ -1677,7 +1657,6 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
                   <th className="p-3.5">Section</th>
                   <th className="p-3.5 text-center">Exams Score</th>
                   <th className="p-3.5 text-center">Quiz Score</th>
-                  <th className="p-3.5 text-center">Assignments</th>
                   <th className="p-3.5 text-center">Overall %</th>
                   <th className="p-3.5 text-center">Grade</th>
                   <th className="p-3.5 text-center">GPA</th>
@@ -1706,7 +1685,6 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
                       <td className="p-3.5 text-slate-600">Sec {row.section}</td>
                       <td className="p-3.5 text-center font-mono font-medium text-slate-700">{row.examScore}</td>
                       <td className="p-3.5 text-center font-mono font-medium text-slate-700">{row.quizScore}</td>
-                      <td className="p-3.5 text-center text-slate-600">{row.assignmentsCount}</td>
                       <td className="p-3.5 text-center font-bold text-brand-600">{row.overallPct}%</td>
                       <td className="p-3.5 text-center">
                         <span className={`inline-flex px-2 py-0.5 rounded text-xs font-extrabold ${
@@ -1835,198 +1813,87 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
         </div>
       )}
 
-      {/* TAB: ASSIGNMENTS */}
-      {activeTab === 'assignments' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in-up">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-6 space-y-4 text-left transition-colors">
-            <h3 className="text-lg font-bold font-heading text-slate-800">Publish New Assignment</h3>
-            <form onSubmit={handleCreateAssignment} className="space-y-4 text-sm">
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Subject</label>
-                <select
-                  required
-                  value={newAssignment.subjectId}
-                  onChange={(e) => setNewAssignment({ ...newAssignment, subjectId: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 font-semibold"
-                >
-                  <option value="">Select Subject</option>
-                  {subjects.map((sub) => (
-                    <option key={sub.id} value={sub.id}>{sub.name} ({sub.code})</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Assignment Title</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Programming Assignment 1"
-                  value={newAssignment.title}
-                  onChange={(e) => setNewAssignment({ ...newAssignment, title: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Description / Instructions</label>
-                <textarea
-                  rows={4}
-                  placeholder="Outline submission steps, grading rubric..."
-                  value={newAssignment.description}
-                  onChange={(e) => setNewAssignment({ ...newAssignment, description: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">Deadline Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={newAssignment.deadline}
-                    onChange={(e) => setNewAssignment({ ...newAssignment, deadline: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">Attachment (Mock)</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. guide.pdf"
-                    value={newAssignment.filePath}
-                    onChange={(e) => setNewAssignment({ ...newAssignment, filePath: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center space-x-2"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Publish Assignment</span>
-              </button>
-            </form>
+      {/* TAB: PARENT INQUIRIES & REMARKS */}
+      {activeTab === 'parent_remarks' && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-6 space-y-4 animate-fade-in-up text-left">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 gap-2">
+            <div>
+              <h3 className="text-lg font-bold font-heading text-slate-800 dark:text-white">
+                Parent Inquiries & Ward Notes
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Direct communications and meeting requests received from parents regarding attendance, exam scores, and student well-being.
+              </p>
+            </div>
+            <span className="bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 px-3 py-1 rounded-full text-xs font-bold self-start">
+              {parentRemarks.length} Messages
+            </span>
           </div>
 
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-6 space-y-4 transition-colors">
-              <h3 className="text-lg font-bold font-heading text-slate-800 text-left">Active Assignments</h3>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-96 overflow-y-auto pr-1">
-                {assignments.length === 0 ? (
-                  <div className="col-span-2 p-8 text-center text-slate-400">
-                    No active assignments published.
-                  </div>
+          <div className="overflow-x-auto rounded-xl border border-slate-100 dark:border-slate-800">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-100 dark:border-slate-800">
+                  <th className="p-3.5">Student & Parent</th>
+                  <th className="p-3.5">Inquiry Subject</th>
+                  <th className="p-3.5">Message Content</th>
+                  <th className="p-3.5">Status</th>
+                  <th className="p-3.5">Your Response</th>
+                  <th className="p-3.5 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {parentRemarks.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-slate-400 italic">
+                      No parent inquiries currently pending.
+                    </td>
+                  </tr>
                 ) : (
-                  assignments.map((assign) => (
-                    <div 
-                      key={assign.id} 
-                      onClick={() => viewSubmissions(assign)}
-                      className={`p-4 rounded-xl border transition-all cursor-pointer text-left flex flex-col justify-between ${
-                        selectedAssignment?.id === assign.id
-                          ? 'border-brand-500 bg-brand-50/20'
-                          : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div>
-                        <div className="font-semibold text-slate-800">{assign.title}</div>
-                        <div className="text-xs text-slate-400 mt-0.5">{assign.subject?.name}</div>
-                        <p className="text-xs text-slate-500 mt-2 line-clamp-2">{assign.description}</p>
-                      </div>
-                      <div className="mt-4 pt-3 border-t border-slate-100/50 flex justify-between items-center text-xs">
-                        <span className="text-slate-400 font-mono">Due: {assign.deadline}</span>
-                        <span className="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-semibold flex items-center space-x-1">
-                          <span>Review submissions</span>
-                          <ChevronRight className="w-3 h-3" />
+                  parentRemarks.map((rem) => (
+                    <tr key={rem.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                      <td className="p-3.5">
+                        <div className="font-bold text-slate-800 dark:text-white">{rem.student?.user?.name || 'Student'}</div>
+                        <div className="text-[11px] text-slate-400">Parent: {rem.parent?.user?.name || 'Guardian'}</div>
+                        <div className="text-[10px] text-slate-400 font-mono">{rem.parent?.user?.email}</div>
+                      </td>
+                      <td className="p-3.5 font-semibold text-slate-800 dark:text-slate-200">
+                        {rem.subject}
+                      </td>
+                      <td className="p-3.5 max-w-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {rem.message}
+                      </td>
+                      <td className="p-3.5">
+                        <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold ${
+                          rem.status === 'RESOLVED'
+                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
+                            : rem.status === 'ACKNOWLEDGED'
+                              ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400'
+                              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400'
+                        }`}>
+                          {rem.status}
                         </span>
-                      </div>
-                    </div>
+                      </td>
+                      <td className="p-3.5 text-slate-500 dark:text-slate-400 italic text-[11px] max-w-xs">
+                        {rem.facultyReply || 'No reply sent yet'}
+                      </td>
+                      <td className="p-3.5 text-center">
+                        <button
+                          onClick={() => {
+                            setSelectedRemark(rem);
+                            setReplyText(rem.facultyReply || '');
+                            setReplyStatus(rem.status === 'RESOLVED' ? 'RESOLVED' : 'ACKNOWLEDGED');
+                          }}
+                          className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 rounded-lg font-bold transition-all"
+                        >
+                          {rem.facultyReply ? 'Edit Reply' : 'Reply Note'}
+                        </button>
+                      </td>
+                    </tr>
                   ))
                 )}
-              </div>
-            </div>
-
-            {selectedAssignment && (
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-6 space-y-4 animate-fade-in-up transition-colors">
-                <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-                  <div>
-                    <h4 className="text-md font-bold text-slate-800 font-heading text-left">
-                      Submissions: {selectedAssignment.title}
-                    </h4>
-                    <span className="text-xs text-slate-400">{selectedAssignment.subject?.name}</span>
-                  </div>
-                  <span className="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-xs font-semibold">
-                    Received: {submissions.length}
-                  </span>
-                </div>
-
-                <div className="overflow-x-auto rounded-xl border border-slate-100">
-                  <table className="w-full text-left">
-                    <thead>
-                      <tr className="bg-slate-50 text-slate-500 text-xs font-semibold uppercase tracking-wider border-b border-slate-100">
-                        <th className="p-3">Student</th>
-                        <th className="p-3">File Submitted</th>
-                        <th className="p-3">Submitted At</th>
-                        <th className="p-3">Status</th>
-                        <th className="p-3">Grade</th>
-                        <th className="p-3 text-center">Grade Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs">
-                      {submissions.length === 0 ? (
-                        <tr>
-                          <td colSpan={6} className="p-6 text-center text-slate-400">
-                            No student submissions received yet
-                          </td>
-                        </tr>
-                      ) : (
-                        submissions.map((sub) => (
-                          <tr key={sub.id} className="hover:bg-slate-50/50 transition-colors">
-                            <td className="p-3">
-                              <div className="font-semibold text-slate-700">{sub.student?.user?.name}</div>
-                              <div className="text-slate-400 font-mono">{sub.student?.rollNumber}</div>
-                            </td>
-                            <td className="p-3">
-                              <a 
-                                href="#"
-                                onClick={(e) => { e.preventDefault(); addNotification('Downloaded', `Downloading ${sub.filePath}`, 'success'); }}
-                                className="text-brand-600 hover:underline flex items-center space-x-1 font-semibold"
-                              >
-                                <Download className="w-3.5 h-3.5" />
-                                <span>{sub.filePath}</span>
-                              </a>
-                            </td>
-                            <td className="p-3 font-mono text-slate-500">
-                              {new Date(sub.submittedAt).toLocaleDateString()}
-                            </td>
-                            <td className="p-3">
-                              <span className={`inline-flex px-2 py-0.5 rounded font-semibold ${
-                                sub.status === 'GRADED' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-                              }`}>
-                                {sub.status}
-                              </span>
-                            </td>
-                            <td className="p-3 font-semibold text-slate-800">{sub.grade || '-'}</td>
-                            <td className="p-3 text-center">
-                              <button
-                                onClick={() => { setGradingSubmission(sub); setGradingForm({ grade: sub.grade || '', remarks: sub.remarks || '' }); }}
-                                className="bg-indigo-50 hover:bg-brand-600 hover:text-white text-brand-600 font-semibold px-2.5 py-1 rounded transition-all"
-                              >
-                                {sub.status === 'GRADED' ? 'Change Grade' : 'Assign Grade'}
-                              </button>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
@@ -2328,55 +2195,61 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
         </div>
       )}
 
-      {/* FORM OVERLAY: GRADING SUBMISSION */}
-      {gradingSubmission && (
+      {/* --- REPLY TO PARENT REMARK MODAL --- */}
+      {selectedRemark && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xl max-w-md w-full p-6 space-y-4 relative animate-fade-in-up text-left transition-colors">
-            <h3 className="text-lg font-bold font-heading text-slate-800">
-              Grade Assignment Submission
+            <h3 className="text-lg font-bold font-heading text-slate-800 dark:text-white">
+              Reply to Parent Inquiry
             </h3>
-            <div className="text-xs text-slate-400">
-              Student: {gradingSubmission.student?.user?.name} ({gradingSubmission.student?.rollNumber})
+            <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-1 text-xs">
+              <div className="font-bold text-slate-800 dark:text-slate-200">{selectedRemark.subject}</div>
+              <div className="text-slate-500 dark:text-slate-400 leading-relaxed">"{selectedRemark.message}"</div>
+              <div className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold pt-1">
+                Parent: {selectedRemark.parent?.user?.name} (Ward: {selectedRemark.student?.user?.name})
+              </div>
             </div>
 
-            <form onSubmit={submitGrading} className="space-y-4 text-sm">
+            <form onSubmit={handleReplyRemark} className="space-y-4 text-xs">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1 font-heading">Letter Grade</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. A, B+, F"
-                  value={gradingForm.grade}
-                  onChange={(e) => setGradingForm({ ...gradingForm, grade: e.target.value.toUpperCase() })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 font-bold"
-                />
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Status</label>
+                <select
+                  value={replyStatus}
+                  onChange={(e) => setReplyStatus(e.target.value)}
+                  className="w-full p-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl text-slate-800 dark:text-slate-200"
+                >
+                  <option value="ACKNOWLEDGED">ACKNOWLEDGED (Informed & Under Review)</option>
+                  <option value="RESOLVED">RESOLVED (Clarification Provided)</option>
+                </select>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Remarks & Feedback</label>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Professor's Reply Note</label>
                 <textarea
-                  rows={3}
-                  placeholder="Add grading feedback..."
-                  value={gradingForm.remarks}
-                  onChange={(e) => setGradingForm({ ...gradingForm, remarks: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  rows={4}
+                  required
+                  placeholder="Enter response or meeting time for the parent..."
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  className="w-full p-2.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl text-slate-800 dark:text-slate-200 resize-none"
                 />
               </div>
 
-              <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={() => setGradingSubmission(null)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-slate-500 hover:bg-slate-50 font-semibold"
+                  onClick={() => setSelectedRemark(null)}
+                  className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-500 hover:bg-slate-50 font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-semibold shadow-sm flex items-center space-x-1"
+                  disabled={submittingReply}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-sm flex items-center space-x-1"
                 >
                   <Check className="w-4 h-4" />
-                  <span>Assign Grade</span>
+                  <span>Transmit Response</span>
                 </button>
               </div>
             </form>

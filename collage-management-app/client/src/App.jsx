@@ -3,6 +3,7 @@ import api from './utils/api';
 import AdminPortal from './components/AdminPortal';
 import FacultyPortal from './components/FacultyPortal';
 import StudentPortal from './components/StudentPortal';
+import ParentPortal from './components/ParentPortal';
 import { 
   ShieldAlert, LogOut, Bell, Info, Shield, CheckCircle, ChevronDown, ChevronUp, User, Lock, Sun, Moon, Search,
   X, Award, Folder, ClipboardList, Newspaper, Wrench, Mail, ExternalLink, ArrowLeftRight, ChevronRight, GraduationCap,
@@ -645,8 +646,11 @@ export default function App() {
           <main className="flex-1 px-4 sm:px-6 py-4 sm:py-6 pb-28 sm:pb-8 flex justify-center items-start overflow-y-auto w-full">
             <div className="w-full max-w-7xl">
               <DashboardErrorBoundary>
-                {(user.role === 'ADMIN' || user.role === 'CO_ADMIN') && (
+                {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
                   <AdminPortal user={user} addNotification={addNotification} theme={theme} toggleTheme={toggleTheme} />
+                )}
+                {user.role === 'PARENT' && (
+                  <ParentPortal parentProfile={user.profile} addNotification={addNotification} theme={theme} toggleTheme={toggleTheme} user={user} />
                 )}
                 {user.role === 'FACULTY' && (
                   <FacultyPortal facultyProfile={user.profile} addNotification={addNotification} theme={theme} toggleTheme={toggleTheme} />
@@ -994,12 +998,70 @@ export default function App() {
                       </div>
                       <div>
                         <div className="font-bold text-slate-900 dark:text-white flex items-center space-x-2">
-                          <span>System Administrator</span>
+                          <span>Rajesh Sharma</span>
                           {user.role === 'ADMIN' && (
                             <span className="text-[10px] bg-emerald-600 text-white px-1.5 py-0.2 rounded-full font-bold">Current</span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">admin@college.com • Full Campus Control</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">admin@college.com • System Administrator</div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                  </button>
+
+                  {/* Account 4: Super Admin */}
+                  <button
+                    onClick={() => {
+                      setShowSwitchAccountModal(false);
+                      triggerSandboxLogin('superadmin@college.com', 'superadmin123');
+                    }}
+                    className={`w-full p-3.5 rounded-2xl border text-left flex items-center justify-between transition-all ${
+                      user.role === 'SUPER_ADMIN'
+                        ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800'
+                        : 'bg-slate-50 dark:bg-slate-850 border-slate-200/80 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="w-9 h-9 rounded-full bg-rose-600 text-white font-bold text-sm flex items-center justify-center">
+                        S
+                      </div>
+                      <div>
+                        <div className="font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                          <span>Dr. Vikramaditya Singhania</span>
+                          {user.role === 'SUPER_ADMIN' && (
+                            <span className="text-[10px] bg-rose-600 text-white px-1.5 py-0.2 rounded-full font-bold">Current</span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">superadmin@college.com • Chancellor / Super Admin</div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                  </button>
+
+                  {/* Account 5: Parent */}
+                  <button
+                    onClick={() => {
+                      setShowSwitchAccountModal(false);
+                      triggerSandboxLogin('parent1@college.com', 'parent123');
+                    }}
+                    className={`w-full p-3.5 rounded-2xl border text-left flex items-center justify-between transition-all ${
+                      user.role === 'PARENT'
+                        ? 'bg-blue-50 dark:bg-blue-950/30 border-blue-300 dark:border-blue-800'
+                        : 'bg-slate-50 dark:bg-slate-850 border-slate-200/80 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center">
+                        P
+                      </div>
+                      <div>
+                        <div className="font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                          <span>Suresh Gupta</span>
+                          {user.role === 'PARENT' && (
+                            <span className="text-[10px] bg-blue-600 text-white px-1.5 py-0.2 rounded-full font-bold">Current</span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">parent1@college.com • Parent (Ward: Aarav Gupta)</div>
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -1033,6 +1095,18 @@ export default function App() {
             </p>
             <div className="grid grid-cols-1 gap-2 text-xs">
               <button
+                onClick={() => { triggerSandboxLogin('superadmin@college.com', 'superadmin123'); setIsSandboxOpen(false); }}
+                className={`py-2 px-3 rounded-xl font-semibold flex items-center justify-between transition-all ${
+                  user && user.role === 'SUPER_ADMIN'
+                    ? 'bg-rose-600 text-white font-bold'
+                    : 'bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white'
+                }`}
+              >
+                <span>Dr. Singhania</span>
+                <span className="text-[9px] bg-rose-500/30 text-rose-200 px-1.5 py-0.5 rounded font-mono uppercase font-bold border border-rose-500/40">SUPER ADMIN</span>
+              </button>
+
+              <button
                 onClick={() => { triggerSandboxLogin('admin@college.com', 'admin123'); setIsSandboxOpen(false); }}
                 className={`py-2 px-3 rounded-xl font-semibold flex items-center justify-between transition-all ${
                   user && user.role === 'ADMIN'
@@ -1042,18 +1116,6 @@ export default function App() {
               >
                 <span>Rajesh Sharma</span>
                 <span className="text-[9px] bg-black/30 px-1.5 py-0.5 rounded font-mono uppercase font-bold text-indigo-400">ADMIN</span>
-              </button>
-              
-              <button
-                onClick={() => { triggerSandboxLogin('coadmin@college.com', 'coadmin123'); setIsSandboxOpen(false); }}
-                className={`py-2 px-3 rounded-xl font-semibold flex items-center justify-between transition-all ${
-                  user && user.role === 'CO_ADMIN'
-                    ? 'bg-indigo-600 text-white font-bold'
-                    : 'bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white'
-                }`}
-              >
-                <span>Priya Patel</span>
-                <span className="text-[9px] bg-purple-500/20 px-1.5 py-0.5 rounded font-mono uppercase font-bold text-purple-300 border border-purple-500/30">CO-ADMIN</span>
               </button>
 
               <button
@@ -1066,6 +1128,18 @@ export default function App() {
               >
                 <span>Dr. Ramesh Verma</span>
                 <span className="text-[9px] bg-black/30 px-1.5 py-0.5 rounded font-mono uppercase font-bold text-emerald-400 font-semibold">FACULTY</span>
+              </button>
+
+              <button
+                onClick={() => { triggerSandboxLogin('parent1@college.com', 'parent123'); setIsSandboxOpen(false); }}
+                className={`py-2 px-3 rounded-xl font-semibold flex items-center justify-between transition-all ${
+                  user && user.role === 'PARENT'
+                    ? 'bg-indigo-600 text-white font-bold'
+                    : 'bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white'
+                }`}
+              >
+                <span>Suresh Gupta</span>
+                <span className="text-[9px] bg-blue-500/30 text-blue-200 px-1.5 py-0.5 rounded font-mono uppercase font-bold border border-blue-500/40">PARENT</span>
               </button>
 
               <button

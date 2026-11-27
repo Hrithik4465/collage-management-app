@@ -257,4 +257,31 @@ router.get('/exams', authenticateJWT, async (req, res) => {
   }
 });
 
+// Mark All Notifications as Read
+router.put('/notifications/read-all', authenticateJWT, async (req, res) => {
+  try {
+    await prisma.notification.updateMany({
+      where: { userId: req.user.id, read: false },
+      data: { read: true },
+    });
+    res.json({ message: 'All notifications marked as read' });
+  } catch (error) {
+    console.error('Mark all read error:', error);
+    res.status(500).json({ error: 'Failed to mark all notifications as read' });
+  }
+});
+
+// Clear Notifications
+router.delete('/notifications/clear', authenticateJWT, async (req, res) => {
+  try {
+    await prisma.notification.deleteMany({
+      where: { userId: req.user.id },
+    });
+    res.json({ message: 'Notifications cleared' });
+  } catch (error) {
+    console.error('Clear notifications error:', error);
+    res.status(500).json({ error: 'Failed to clear notifications' });
+  }
+});
+
 module.exports = router;

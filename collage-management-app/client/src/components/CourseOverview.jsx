@@ -8,7 +8,6 @@ import {
 
 export default function CourseOverview({
   subjects = [],
-  assignments = [],
   quizzes = [],
   studyMaterials = [],
   attendance = {},
@@ -17,7 +16,6 @@ export default function CourseOverview({
   starredCourses = [],
   onToggleStarCourse,
   onNavigateTab,
-  onOpenAssignment,
   onOpenQuiz,
   recentItems = [],
   onRecentItemClick,
@@ -44,16 +42,11 @@ export default function CourseOverview({
 
   // Helper: compute completion percentage for a subject (the progress line)
   const getSubjectMetrics = (subjectId) => {
-    const subAssignments = assignments.filter(a => a.subjectId === subjectId);
     const subQuizzes = quizzes.filter(q => q.subjectId === subjectId);
-    
-    const completedAssignments = subAssignments.filter(
-      a => a.submissionStatus === 'SUBMITTED' || a.submissionStatus === 'GRADED'
-    ).length;
     const completedQuizzes = subQuizzes.filter(q => q.isSubmitted).length;
 
-    const totalTasks = subAssignments.length + subQuizzes.length;
-    const completedTasks = completedAssignments + completedQuizzes;
+    const totalTasks = subQuizzes.length;
+    const completedTasks = completedQuizzes;
 
     // Attendance for this subject
     const attRecord = attendance.subjects?.find(s => s.subjectId === subjectId);
@@ -68,12 +61,9 @@ export default function CourseOverview({
 
     return {
       progress,
-      totalAssignments: subAssignments.length,
-      completedAssignments,
       totalQuizzes: subQuizzes.length,
       completedQuizzes,
       attendancePercentage: attPercentage,
-      subAssignments,
       subQuizzes
     };
   };
@@ -130,25 +120,11 @@ export default function CourseOverview({
     });
 
     return list;
-  }, [subjects, searchQuery, filter, sortBy, starredCourses, assignments, quizzes, attendance]);
+  }, [subjects, searchQuery, filter, sortBy, starredCourses, quizzes, attendance]);
 
   // Generate Timeline Items (sorted by deadline)
   const timelineItems = useMemo(() => {
     const items = [];
-
-    assignments.forEach(a => {
-      const isDone = a.submissionStatus === 'SUBMITTED' || a.submissionStatus === 'GRADED';
-      items.push({
-        id: `ass-${a.id}`,
-        type: 'assignment',
-        title: a.title,
-        subjectName: a.subject?.name || 'General Course',
-        subjectCode: a.subject?.code || 'ASG',
-        deadline: a.deadline,
-        isCompleted: isDone,
-        original: a
-      });
-    });
 
     quizzes.forEach(q => {
       items.push({
@@ -168,7 +144,7 @@ export default function CourseOverview({
       if (!b.deadline) return -1;
       return new Date(a.deadline) - new Date(b.deadline);
     });
-  }, [assignments, quizzes]);
+  }, [quizzes]);
 
   return (
     <div className="space-y-4 sm:space-y-6 animate-fade-in-up text-left">
@@ -247,7 +223,7 @@ export default function CourseOverview({
               <div className="p-6 text-center text-slate-400 dark:text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-xs space-y-1">
                 <Check className="w-6 h-6 text-emerald-500 mx-auto mb-1" />
                 <div className="font-bold text-slate-700 dark:text-slate-300">All caught up!</div>
-                <p>No pending assignment deadlines or online tests right now.</p>
+                <p>No pending online tests or academic deadlines right now.</p>
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -460,12 +436,6 @@ export default function CourseOverview({
                             <Star className={`w-3.5 h-3.5 ${isStarred ? 'fill-amber-400 text-amber-500' : 'text-slate-400'}`} />
                           </button>
                           <button
-                            onClick={() => { onNavigateTab && onNavigateTab('assignments'); setActiveMenuCourseId(null); }}
-                            className="w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium"
-                          >
-                            Go to Assignments
-                          </button>
-                          <button
                             onClick={() => { onNavigateTab && onNavigateTab('quizzes'); setActiveMenuCourseId(null); }}
                             className="w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium"
                           >
@@ -654,13 +624,7 @@ export default function CourseOverview({
                       />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 pt-2 text-center text-xs">
-                      <div className="p-2 bg-white dark:bg-slate-800 rounded-lg">
-                        <span className="block text-[10px] text-slate-400">Assignments</span>
-                        <span className="font-bold text-slate-800 dark:text-white">
-                          {metrics.completedAssignments} / {metrics.totalAssignments} Submitted
-                        </span>
-                      </div>
+                    <div className="grid grid-cols-2 gap-2 pt-2 text-center text-xs">
                       <div className="p-2 bg-white dark:bg-slate-800 rounded-lg">
                         <span className="block text-[10px] text-slate-400">Online Tests</span>
                         <span className="font-bold text-slate-800 dark:text-white">
@@ -674,37 +638,6 @@ export default function CourseOverview({
                         </span>
                       </div>
                     </div>
-                  </div>
-
-                  {/* Assignments for this subject */}
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Subject Assignments ({metrics.subAssignments.length})
-                    </h4>
-                    {metrics.subAssignments.length === 0 ? (
-                      <p className="text-xs text-slate-400 italic">No assignments posted for this course yet.</p>
-                    ) : (
-                      <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                        {metrics.subAssignments.map((a) => (
-                          <div 
-                            key={a.id}
-                            className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl flex items-center justify-between text-xs"
-                          >
-                            <div>
-                              <div className="font-bold text-slate-800 dark:text-white">{a.title}</div>
-                              <span className="text-[10px] text-slate-400">Due: {a.deadline}</span>
-                            </div>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              a.submissionStatus === 'SUBMITTED' || a.submissionStatus === 'GRADED'
-                                ? 'bg-emerald-100 text-emerald-700'
-                                : 'bg-amber-100 text-amber-700'
-                            }`}>
-                              {a.submissionStatus}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </div>
 
                   {/* Quizzes for this subject */}

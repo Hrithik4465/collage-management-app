@@ -23,8 +23,16 @@ export default function AdminPortal({ user, addNotification }) {
   
   // Modules data states
   const [attendanceReport, setAttendanceReport] = useState({ overallAttendance: 100, studentsReport: [], lowAttendanceWatchlist: [] });
-  const [assignmentMonitoring, setAssignmentMonitoring] = useState([]);
   const [feeRecords, setFeeRecords] = useState([]);
+  const [parentsList, setParentsList] = useState([]);
+  const [adminsList, setAdminsList] = useState([]);
+  const [systemStats, setSystemStats] = useState(null);
+  const [linkingRollNumber, setLinkingRollNumber] = useState('');
+  const [selectedParentForLink, setSelectedParentForLink] = useState(null);
+  const [showCreateAdminModal, setShowCreateAdminModal] = useState(false);
+  const [newAdminForm, setNewAdminForm] = useState({ name: '', email: '', password: '' });
+  const [showCreateParentModal, setShowCreateParentModal] = useState(false);
+  const [newParentForm, setNewParentForm] = useState({ name: '', email: '', password: '', phone: '', occupation: '', address: '', studentRollNumber: '' });
 
   // Filter states
   const [userRoleFilter, setUserRoleFilter] = useState('ALL');
@@ -98,8 +106,10 @@ export default function AdminPortal({ user, addNotification }) {
       fetchFaculty();
     } else if (activeTab === 'attendance_reports') {
       fetchAttendanceReports();
-    } else if (activeTab === 'assignment_monitoring') {
-      fetchAssignmentMonitoring();
+    } else if (activeTab === 'parents') {
+      fetchParents();
+    } else if (activeTab === 'super_admin') {
+      fetchSuperAdminData();
     } else if (activeTab === 'exams') {
       fetchExams();
       fetchStudents();
@@ -220,12 +230,24 @@ export default function AdminPortal({ user, addNotification }) {
         SemesterNumber: ""
       },
       {
-        Name: "Sanjay Kumar",
-        Email: "sanjay.k@college.com",
-        Role: "CO_ADMIN",
-        Password: "coadmin123",
+        Name: "Dr. Vikramaditya Singhania",
+        Email: "superadmin@college.com",
+        Role: "SUPER_ADMIN",
+        Password: "superadmin123",
         RollNumber: "",
         Phone: "9876500003",
+        Section: "",
+        DepartmentCode: "",
+        CourseCode: "",
+        SemesterNumber: ""
+      },
+      {
+        Name: "Suresh Gupta",
+        Email: "parent1@college.com",
+        Role: "PARENT",
+        Password: "parent123",
+        RollNumber: "",
+        Phone: "9876500004",
         Section: "",
         DepartmentCode: "",
         CourseCode: "",
@@ -319,13 +341,84 @@ export default function AdminPortal({ user, addNotification }) {
     }
   };
 
-  // 7. Assignment Monitoring Fetcher
-  const fetchAssignmentMonitoring = async () => {
+  // 7. Parents & Super Admin Fetchers
+  const fetchParents = async () => {
     try {
-      const res = await api.get('/admin/assignments/monitoring');
-      setAssignmentMonitoring(res.data);
+      const res = await api.get('/admin/parents');
+      setParentsList(res.data);
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const fetchSuperAdminData = async () => {
+    try {
+      const [adminsRes, statsRes] = await Promise.all([
+        api.get('/admin/superadmin/admins'),
+        api.get('/admin/superadmin/system-stats'),
+      ]);
+      setAdminsList(adminsRes.data);
+      setSystemStats(statsRes.data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleLinkStudentToParent = async (e) => {
+    e.preventDefault();
+    if (!selectedParentForLink || !linkingRollNumber) return;
+    try {
+      const res = await api.post('/admin/parents/link', {
+        parentId: selectedParentForLink.id,
+        rollNumber: linkingRollNumber,
+      });
+      addNotification('Student Linked', res.data.message || 'Student linked to parent successfully', 'success');
+      setSelectedParentForLink(null);
+      setLinkingRollNumber('');
+      fetchParents();
+    } catch (err) {
+      console.error(err);
+      addNotification('Error', err.response?.data?.error || 'Failed to link student', 'error');
+    }
+  };
+
+  const handleCreateAdmin = async (e) => {
+    e.preventDefault();
+    try {
+      await api.post('/admin/superadmin/admins', newAdminForm);
+      addNotification('Admin Created', `Administrator account ${newAdminForm.name} created.`, 'success');
+      setShowCreateAdminModal(false);
+      setNewAdminForm({ name: '', email: '', password: '' });
+      fetchSuperAdminData();
+      fetchAllUsers();
+    } catch (err) {
+      addNotification('Error', err.response?.data?.error || 'Failed to create admin', 'error');
+    }
+  };
+
+  const handleDeleteAdmin = async (adminId) => {
+    if (!window.confirm('Are you sure you want to remove this administrator account?')) return;
+    try {
+      await api.delete(`/admin/superadmin/admins/${adminId}`);
+      addNotification('Admin Removed', 'Administrator account deleted.', 'info');
+      fetchSuperAdminData();
+      fetchAllUsers();
+    } catch (err) {
+      addNotification('Error', err.response?.data?.error || 'Failed to delete admin', 'error');
+    }
+  };
+
+  const handleCreateParent = async (e) => {
+    e.preventDefault();
+    try {
+      await api.post('/admin/parents', newParentForm);
+      addNotification('Parent Created', `Parent account for ${newParentForm.name} created successfully.`, 'success');
+      setShowCreateParentModal(false);
+      setNewParentForm({ name: '', email: '', password: '', phone: '', occupation: '', address: '', studentRollNumber: '' });
+      fetchParents();
+      fetchAllUsers();
+    } catch (err) {
+      addNotification('Error', err.response?.data?.error || 'Failed to create parent account', 'error');
     }
   };
 
@@ -577,7 +670,8 @@ export default function AdminPortal({ user, addNotification }) {
   const adminNavTabs = [
     { id: 'users', label: 'User Directory', icon: Users },
     { id: 'attendance_reports', label: 'Attendance Reports', icon: BarChart2 },
-    { id: 'assignment_monitoring', label: 'Assignment Monitor', icon: FileText },
+    { id: 'parents', label: 'Parent Directory', icon: Users },
+    ...(user?.role === 'SUPER_ADMIN' ? [{ id: 'super_admin', label: 'Super Admin Suite', icon: Shield }] : []),
     { id: 'exams', label: 'Exam Management', icon: Book },
     { id: 'fees', label: 'Fee Status', icon: CreditCard },
     { id: 'academics', label: 'Academics Config', icon: BookOpen },
@@ -657,19 +751,19 @@ export default function AdminPortal({ user, addNotification }) {
 
       {/* Main Content Area */}
       <div className="flex-1 w-full space-y-6 min-w-0">
-      {/* Co-Admin status header banner */}
-      {user?.role === 'CO_ADMIN' && (
-        <div className="bg-purple-900 text-white rounded-2xl p-5 shadow-lg flex items-center justify-between border border-purple-700/50">
+      {/* Super-Admin status header banner */}
+      {user?.role === 'SUPER_ADMIN' && (
+        <div className="bg-rose-950 text-white rounded-2xl p-5 shadow-lg flex items-center justify-between border border-rose-800/50 animate-fade-in-up">
           <div className="flex items-center space-x-4">
-            <div className="bg-purple-500/20 text-purple-300 p-3 rounded-xl border border-purple-500/30">
+            <div className="bg-rose-500/20 text-rose-300 p-3 rounded-xl border border-rose-500/30">
               <Shield className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h2 className="text-lg font-bold font-heading">Co-Administrator Operations Portal</h2>
-                <span className="text-[10px] bg-purple-500/30 text-purple-200 px-2 py-0.5 rounded font-mono font-bold uppercase tracking-wider">CO-ADMIN RIGHTS</span>
+                <h2 className="text-lg font-bold font-heading">Super Administrator Campus Operations</h2>
+                <span className="text-[10px] bg-rose-500/30 text-rose-200 px-2 py-0.5 rounded font-mono font-bold uppercase tracking-wider">CHANCELLOR ROOT</span>
               </div>
-              <p className="text-xs text-purple-200 mt-0.5">Welcome, <span className="font-semibold text-white">{user.name}</span> ({user.email}). You have full access to manage students, faculty, timetables, notice boards, and exam schedules.</p>
+              <p className="text-xs text-rose-200 mt-0.5">Welcome, <span className="font-semibold text-white">{user.name}</span> ({user.email}). You possess unrestricted access to manage administrators, audit database activity, link parents to wards, and configure university systems.</p>
             </div>
           </div>
         </div>
@@ -765,10 +859,11 @@ export default function AdminPortal({ user, addNotification }) {
             <div className="flex border border-slate-200 rounded-xl p-1 bg-slate-50 overflow-x-auto text-xs font-semibold">
               {[
                 { id: 'ALL', label: `All Users (${allUsers.length})` },
-                { id: 'STUDENT', label: `Students (${students.length})` },
-                { id: 'FACULTY', label: `Faculty (${faculty.length})` },
-                { id: 'CO_ADMIN', label: `Co-Admins (${allUsers.filter(u => u.role === 'CO_ADMIN').length})` },
+                { id: 'SUPER_ADMIN', label: `Super Admins (${allUsers.filter(u => u.role === 'SUPER_ADMIN').length})` },
                 { id: 'ADMIN', label: `Admins (${allUsers.filter(u => u.role === 'ADMIN').length})` },
+                { id: 'FACULTY', label: `Faculty (${faculty.length})` },
+                { id: 'PARENT', label: `Parents (${allUsers.filter(u => u.role === 'PARENT').length})` },
+                { id: 'STUDENT', label: `Students (${students.length})` },
               ].map((rf) => (
                 <button
                   key={rf.id}
@@ -825,13 +920,15 @@ export default function AdminPortal({ user, addNotification }) {
                       </td>
                       <td className="p-4">
                         <span className={`text-[10px] px-2.5 py-1 rounded-full font-mono uppercase font-bold border ${
-                          usr.role === 'ADMIN'
-                            ? 'bg-indigo-50 text-indigo-600 border-indigo-200'
-                            : usr.role === 'CO_ADMIN'
-                              ? 'bg-purple-50 text-purple-600 border-purple-200'
+                          usr.role === 'SUPER_ADMIN'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : usr.role === 'ADMIN'
+                              ? 'bg-indigo-50 text-indigo-600 border-indigo-200'
                               : usr.role === 'FACULTY'
                                 ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                                : 'bg-amber-50 text-amber-600 border-amber-200'
+                                : usr.role === 'PARENT'
+                                  ? 'bg-blue-50 text-blue-600 border-blue-200'
+                                  : 'bg-amber-50 text-amber-600 border-amber-200'
                         }`}>
                           {usr.role}
                         </span>
@@ -1050,100 +1147,397 @@ export default function AdminPortal({ user, addNotification }) {
         </div>
       )}
 
-      {/* Tab: Assignment Monitoring */}
-      {activeTab === 'assignment_monitoring' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-6 space-y-6 animate-fade-in-up transition-colors">
+      {/* Tab: Parent Directory & Ward Linking */}
+      {activeTab === 'parents' && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-6 space-y-6 animate-fade-in-up transition-colors text-left">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold font-heading text-slate-800">Centralized Assignment Monitoring</h2>
-              <p className="text-xs text-slate-500">Track assignment creation, submission progress across departments, and faculty grading completion.</p>
+              <h2 className="text-xl font-bold font-heading text-slate-800 dark:text-white">
+                Parent Directory & Ward Management
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Track registered parent accounts, verify linked children, and connect students to their parents via Roll Number.
+              </p>
             </div>
+            <button
+              onClick={() => setShowCreateParentModal(true)}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center space-x-1.5 self-start"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Register Parent Account</span>
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 bg-sky-50 border border-sky-100 rounded-2xl flex items-center space-x-3">
-              <div className="bg-sky-600 text-white p-3 rounded-xl">
-                <FileText className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-sky-900 uppercase tracking-wider">Total Active Assignments</div>
-                <div className="text-2xl font-bold text-sky-950 font-heading">{assignmentMonitoring.length}</div>
-              </div>
-            </div>
-
-            <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center space-x-3">
-              <div className="bg-emerald-600 text-white p-3 rounded-xl">
-                <CheckCircle className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-emerald-900 uppercase tracking-wider">Total Submissions Received</div>
-                <div className="text-2xl font-bold text-emerald-950 font-heading">
-                  {assignmentMonitoring.reduce((acc, a) => acc + a.submissionCount, 0)}
-                </div>
-              </div>
-            </div>
-
-            <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-center space-x-3">
-              <div className="bg-amber-600 text-white p-3 rounded-xl">
-                <AlertCircle className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-amber-900 uppercase tracking-wider">Pending Faculty Grading</div>
-                <div className="text-2xl font-bold text-amber-950 font-heading">
-                  {assignmentMonitoring.reduce((acc, a) => acc + a.pendingCount, 0)}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto rounded-xl border border-slate-100">
-            <table className="w-full text-left text-sm border-collapse">
+          <div className="overflow-x-auto rounded-xl border border-slate-100 dark:border-slate-800">
+            <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 text-xs font-semibold uppercase tracking-wider border-b border-slate-100">
-                  <th className="p-4">Assignment Title</th>
-                  <th className="p-4">Subject</th>
-                  <th className="p-4">Faculty Author</th>
-                  <th className="p-4">Deadline</th>
-                  <th className="p-4">Submissions Received</th>
-                  <th className="p-4 text-center">Graded Status</th>
+                <tr className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-100 dark:border-slate-800">
+                  <th className="p-4">Parent Details</th>
+                  <th className="p-4">Contact & Address</th>
+                  <th className="p-4">Linked Wards / Students</th>
+                  <th className="p-4">Recent Notes</th>
+                  <th className="p-4 text-center">Ward Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {assignmentMonitoring.length === 0 ? (
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {parentsList.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400">No active assignments monitored</td>
+                    <td colSpan={5} className="p-8 text-center text-slate-400 italic">
+                      No parent accounts registered.
+                    </td>
                   </tr>
                 ) : (
-                  assignmentMonitoring.map((asg) => (
-                    <tr key={asg.id} className="hover:bg-slate-50/50 transition-colors">
+                  parentsList.map((par) => (
+                    <tr key={par.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
                       <td className="p-4">
-                        <div className="font-bold text-slate-800">{asg.title}</div>
-                        <div className="text-xs text-slate-400 truncate max-w-xs">{asg.description}</div>
+                        <div className="font-bold text-slate-800 dark:text-white text-sm">{par.user?.name}</div>
+                        <div className="text-slate-500 font-mono text-[11px]">{par.user?.email}</div>
+                        {par.occupation && (
+                          <div className="text-[10px] text-slate-400 italic">Occ: {par.occupation}</div>
+                        )}
+                      </td>
+                      <td className="p-4 text-slate-600 dark:text-slate-300">
+                        <div>📞 {par.phone || 'No phone'}</div>
+                        <div className="text-[11px] text-slate-400">{par.address || 'Address unlisted'}</div>
                       </td>
                       <td className="p-4">
-                        <span className="font-semibold text-slate-700">{asg.subjectName}</span>
-                        <div className="text-xs font-mono text-slate-400">{asg.subjectCode}</div>
+                        {par.students && par.students.length > 0 ? (
+                          <div className="space-y-1.5">
+                            {par.students.map((st) => (
+                              <div
+                                key={st.id}
+                                className="p-2 bg-indigo-50 dark:bg-indigo-950/60 rounded-lg border border-indigo-100 dark:border-indigo-900/40"
+                              >
+                                <span className="font-bold text-indigo-950 dark:text-indigo-200">{st.user?.name}</span>
+                                <div className="text-[10px] text-slate-500 font-mono">
+                                  Roll: {st.rollNumber} • {st.department?.code} (Sem {st.semester?.number})
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-rose-500 italic font-semibold">⚠️ No student linked</span>
+                        )}
                       </td>
-                      <td className="p-4 font-semibold text-slate-700">{asg.facultyName}</td>
-                      <td className="p-4 font-mono text-xs text-slate-600">{asg.deadline}</td>
-                      <td className="p-4">
-                        <div className="font-bold text-slate-800">{asg.submissionCount} submissions</div>
-                        <div className="text-xs text-slate-400">Rate: {asg.submissionRate}%</div>
+                      <td className="p-4 text-slate-500 text-[11px]">
+                        {par.parentRemarks && par.parentRemarks.length > 0 ? (
+                          <span>{par.parentRemarks.length} message(s) sent</span>
+                        ) : (
+                          <span className="text-slate-400">No inquiries</span>
+                        )}
                       </td>
                       <td className="p-4 text-center">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                          asg.pendingCount === 0 && asg.submissionCount > 0
-                            ? 'bg-emerald-100 text-emerald-700'
-                            : 'bg-amber-100 text-amber-700'
-                        }`}>
-                          {asg.gradedCount} Graded / {asg.pendingCount} Pending
-                        </span>
+                        <button
+                          onClick={() => {
+                            setSelectedParentForLink(par);
+                            setLinkingRollNumber('');
+                          }}
+                          className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-indigo-700 dark:text-indigo-300 rounded-lg font-bold transition-all"
+                        >
+                          + Link Ward
+                        </button>
                       </td>
                     </tr>
                   ))
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Super Admin Suite */}
+      {activeTab === 'super_admin' && user?.role === 'SUPER_ADMIN' && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-6 space-y-6 animate-fade-in-up transition-colors text-left">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <div className="inline-flex items-center space-x-2 bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2">
+                <Shield className="w-3.5 h-3.5" />
+                <span>Super Administrator Authority</span>
+              </div>
+              <h2 className="text-xl font-bold font-heading text-slate-900 dark:text-white">
+                Campus-Wide Governance & Administrator Management
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Grant or revoke Administrator access, monitor cluster system metrics, and audit enterprise database assets.
+              </p>
+            </div>
+            <button
+              onClick={() => setShowCreateAdminModal(true)}
+              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center space-x-1.5 self-start"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create New Admin</span>
+            </button>
+          </div>
+
+          {/* System Audit Metrics */}
+          {systemStats && (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700/60">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Students</div>
+                <div className="text-2xl font-black font-heading text-slate-900 dark:text-white mt-1">
+                  {systemStats.counts.students}
+                </div>
+              </div>
+              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700/60">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Faculty Members</div>
+                <div className="text-2xl font-black font-heading text-slate-900 dark:text-white mt-1">
+                  {systemStats.counts.faculty}
+                </div>
+              </div>
+              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700/60">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Registered Parents</div>
+                <div className="text-2xl font-black font-heading text-slate-900 dark:text-white mt-1">
+                  {systemStats.counts.parents}
+                </div>
+              </div>
+              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700/60">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Database Environment</div>
+                <div className="text-xs font-bold text-emerald-600 mt-2 font-mono">
+                  {systemStats.systemStatus} • {systemStats.dbVersion}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Administrator Accounts Table */}
+          <div className="space-y-3">
+            <h3 className="font-bold text-base text-slate-900 dark:text-white font-heading">
+              Active Administrator Staff ({adminsList.length})
+            </h3>
+            <div className="overflow-x-auto rounded-xl border border-slate-100 dark:border-slate-800">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-100 dark:border-slate-800">
+                    <th className="p-3.5">Administrator Name</th>
+                    <th className="p-3.5">Email Identity</th>
+                    <th className="p-3.5 font-mono">Created Date</th>
+                    <th className="p-3.5 text-center">Revoke Access</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {adminsList.map((adm) => (
+                    <tr key={adm.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                      <td className="p-3.5 font-bold text-slate-800 dark:text-white">{adm.name}</td>
+                      <td className="p-3.5 font-mono text-slate-600 dark:text-slate-300">{adm.email}</td>
+                      <td className="p-3.5 font-mono text-slate-400">
+                        {new Date(adm.createdAt).toLocaleDateString()}
+                      </td>
+                      <td className="p-3.5 text-center">
+                        <button
+                          onClick={() => handleDeleteAdmin(adm.id)}
+                          className="px-2.5 py-1 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 rounded-lg font-bold transition-all"
+                        >
+                          Remove Admin
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* --- MODAL: LINK STUDENT TO PARENT --- */}
+      {selectedParentForLink && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl max-w-md w-full p-6 space-y-4 relative animate-fade-in-up text-left">
+            <h3 className="text-lg font-bold font-heading text-slate-800 dark:text-white">
+              Link Ward / Student to Parent
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Enter the student's Roll Number to associate their academic records with <span className="font-bold text-slate-800 dark:text-slate-200">{selectedParentForLink.user?.name}</span>.
+            </p>
+
+            <form onSubmit={handleLinkStudentToParent} className="space-y-4 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Student Roll Number</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. CS202601 or EC202601"
+                  value={linkingRollNumber}
+                  onChange={(e) => setLinkingRollNumber(e.target.value.toUpperCase())}
+                  className="w-full p-2.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl font-mono text-slate-800 dark:text-slate-200 font-bold focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setSelectedParentForLink(null)}
+                  className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-500 hover:bg-slate-50 font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-sm flex items-center space-x-1"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>Confirm Link</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* --- MODAL: CREATE ADMIN ACCOUNT (SUPER ADMIN) --- */}
+      {showCreateAdminModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl max-w-md w-full p-6 space-y-4 relative animate-fade-in-up text-left">
+            <h3 className="text-lg font-bold font-heading text-slate-800 dark:text-white">
+              Create New Administrator Account
+            </h3>
+
+            <form onSubmit={handleCreateAdmin} className="space-y-4 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Sunita Deshmukh"
+                  value={newAdminForm.name}
+                  onChange={(e) => setNewAdminForm({ ...newAdminForm, name: e.target.value })}
+                  className="w-full p-2.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:border-rose-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Email Address</label>
+                <input
+                  type="email"
+                  required
+                  placeholder="admin.new@college.com"
+                  value={newAdminForm.email}
+                  onChange={(e) => setNewAdminForm({ ...newAdminForm, email: e.target.value })}
+                  className="w-full p-2.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:border-rose-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Password</label>
+                <input
+                  type="password"
+                  required
+                  placeholder="Set initial password..."
+                  value={newAdminForm.password}
+                  onChange={(e) => setNewAdminForm({ ...newAdminForm, password: e.target.value })}
+                  className="w-full p-2.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:border-rose-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateAdminModal(false)}
+                  className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-500 hover:bg-slate-50 font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-semibold shadow-sm flex items-center space-x-1"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>Authorize Administrator</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* --- MODAL: CREATE PARENT ACCOUNT --- */}
+      {showCreateParentModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl max-w-md w-full p-6 space-y-4 relative animate-fade-in-up text-left">
+            <h3 className="text-lg font-bold font-heading text-slate-800 dark:text-white">
+              Register Parent / Guardian
+            </h3>
+
+            <form onSubmit={handleCreateParent} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Parent Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Ramesh Chandra"
+                  value={newParentForm.name}
+                  onChange={(e) => setNewParentForm({ ...newParentForm, name: e.target.value })}
+                  className="w-full p-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl text-slate-800 dark:text-slate-200"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 mb-1">Email</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="parent@example.com"
+                    value={newParentForm.email}
+                    onChange={(e) => setNewParentForm({ ...newParentForm, email: e.target.value })}
+                    className="w-full p-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl text-slate-800 dark:text-slate-200"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 mb-1">Password</label>
+                  <input
+                    type="password"
+                    required
+                    placeholder="Initial password"
+                    value={newParentForm.password}
+                    onChange={(e) => setNewParentForm({ ...newParentForm, password: e.target.value })}
+                    className="w-full p-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl text-slate-800 dark:text-slate-200"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 mb-1">Phone</label>
+                  <input
+                    type="text"
+                    placeholder="9876543210"
+                    value={newParentForm.phone}
+                    onChange={(e) => setNewParentForm({ ...newParentForm, phone: e.target.value })}
+                    className="w-full p-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl text-slate-800 dark:text-slate-200"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 mb-1">Student Roll No.</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. CS202601"
+                    value={newParentForm.studentRollNumber}
+                    onChange={(e) => setNewParentForm({ ...newParentForm, studentRollNumber: e.target.value.toUpperCase() })}
+                    className="w-full p-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl text-slate-800 dark:text-slate-200 font-mono font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateParentModal(false)}
+                  className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-500 hover:bg-slate-50 font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-sm flex items-center space-x-1"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>Register Parent</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

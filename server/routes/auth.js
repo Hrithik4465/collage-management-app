@@ -29,7 +29,11 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    // Load profiles if Student or Faculty
+    if (user.isActive === false) {
+      return res.status(403).json({ error: 'Account deactivated. Please contact administrator.' });
+    }
+
+    // Load profiles if Student, Faculty, or Parent
     let profile = null;
     if (user.role === 'STUDENT') {
       profile = await prisma.student.findUnique({
@@ -45,6 +49,20 @@ router.post('/login', async (req, res) => {
         where: { userId: user.id },
         include: {
           department: true,
+        },
+      });
+    } else if (user.role === 'PARENT') {
+      profile = await prisma.parent.findUnique({
+        where: { userId: user.id },
+        include: {
+          students: {
+            include: {
+              user: { select: { name: true, email: true } },
+              department: true,
+              course: true,
+              semester: true,
+            },
+          },
         },
       });
     }

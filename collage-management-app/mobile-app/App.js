@@ -185,6 +185,28 @@ export default function App() {
           onNavigationStateChange={(navState) => {
             setCanGoBack(navState.canGoBack);
           }}
+          renderError={(errorDomain, errorCode, errorDesc) => (
+            <View style={styles.errorOverlay}>
+              <Text style={styles.errorIcon}>📡</Text>
+              <Text style={styles.errorTitle}>Connection Notice</Text>
+              <Text style={styles.errorSubtitle}>
+                {errorDesc || 'Unable to load portal.'}
+                {"\n\n"}Target: {appUrl}
+                {"\n\n"}Check your internet connection or change server in Settings.
+              </Text>
+              <View style={styles.errorBtnRow}>
+                <TouchableOpacity style={styles.retryBtn} onPress={handleReload}>
+                  <Text style={styles.retryBtnText}>Retry Connection</Text>
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  style={styles.changeServerBtn} 
+                  onPress={() => setIsEditingUrl(true)}
+                >
+                  <Text style={styles.changeServerBtnText}>Server Settings</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
         />
 
         {hasError && (
@@ -193,7 +215,7 @@ export default function App() {
             <Text style={styles.errorTitle}>Unable to Reach Portal</Text>
             <Text style={styles.errorSubtitle}>
               Target: {appUrl}
-              {"\n"}Please make sure your phone and PC are connected to the same Wi-Fi (192.168.0.107), or tap the ⚙ icon to adjust server settings.
+              {"\n"}Please check your internet connection (Wi-Fi or Mobile Data), or tap the ⚙ icon to adjust server settings.
             </Text>
             <View style={styles.errorBtnRow}>
               <TouchableOpacity style={styles.retryBtn} onPress={handleReload}>
@@ -209,6 +231,15 @@ export default function App() {
           </View>
         )}
       </View>
+
+      {/* Floating Settings Button */}
+      <TouchableOpacity 
+        style={styles.floatingNetPill} 
+        onPress={() => setIsEditingUrl(true)}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.floatingNetText}>⚙</Text>
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
