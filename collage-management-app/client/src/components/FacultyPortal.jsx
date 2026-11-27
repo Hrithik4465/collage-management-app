@@ -3,11 +3,22 @@ import api from '../utils/api';
 import { 
   Calendar, CheckSquare, FileText, Award, AlertCircle, Plus, ChevronRight, Download, Send, Check,
   Users, History, BarChart3, HelpCircle, FileSpreadsheet, Search, Trash2, Eye, AlertTriangle, TrendingUp, CheckCircle, CheckCircle2, Sparkles, Filter, Clock, PanelLeftClose, PanelLeftOpen, Menu,
-  BookOpen, Upload, FolderPlus, Link2, FileDown, ExternalLink, Layers, Copy, FileCode, MessageSquare
+  BookOpen, Upload, FolderPlus, Link2, FileDown, ExternalLink, Layers, Copy, FileCode, MessageSquare, Settings
 } from 'lucide-react';
+import SettingsView from './SettingsView';
 
-export default function FacultyPortal({ facultyProfile, addNotification }) {
-  const [activeTab, setActiveTab] = useState('students');
+export default function FacultyPortal({ 
+  facultyProfile, 
+  addNotification,
+  theme = 'light',
+  toggleTheme = () => {},
+  user,
+  activeTab: propActiveTab,
+  setActiveTab: propSetActiveTab
+}) {
+  const [internalActiveTab, setInternalActiveTab] = useState('students');
+  const activeTab = propActiveTab !== undefined && propActiveTab !== '' ? propActiveTab : internalActiveTab;
+  const setActiveTab = propSetActiveTab || setInternalActiveTab;
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [subjects, setSubjects] = useState([]);
@@ -556,7 +567,8 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
     { id: 'analytics', label: 'Performance Analytics', icon: BarChart3 },
     { id: 'gradebook', label: 'Gradebook', icon: FileSpreadsheet },
     { id: 'marks', label: 'Upload Marks', icon: Award },
-    { id: 'schedule', label: 'Teaching Schedule', icon: Calendar }
+    { id: 'schedule', label: 'Teaching Schedule', icon: Calendar },
+    { id: 'settings', label: 'Settings', icon: Settings }
   ];
 
   return (
@@ -2064,6 +2076,17 @@ export default function FacultyPortal({ facultyProfile, addNotification }) {
             </table>
           </div>
         </div>
+      )}
+
+      {/* TAB: SETTINGS & PREFERENCES */}
+      {activeTab === 'settings' && (
+        <SettingsView 
+          user={user || facultyProfile?.user} 
+          profile={facultyProfile} 
+          addNotification={addNotification} 
+          theme={theme} 
+          toggleTheme={toggleTheme} 
+        />
       )}
 
       {/* --- STUDENT PROFILE MODAL --- */}

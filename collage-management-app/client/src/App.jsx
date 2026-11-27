@@ -647,13 +647,36 @@ export default function App() {
             <div className="w-full max-w-7xl">
               <DashboardErrorBoundary>
                 {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
-                  <AdminPortal user={user} addNotification={addNotification} theme={theme} toggleTheme={toggleTheme} />
+                  <AdminPortal 
+                    user={user} 
+                    addNotification={addNotification} 
+                    theme={theme} 
+                    toggleTheme={toggleTheme} 
+                    activeTab={studentTab === 'settings' ? 'settings' : undefined}
+                    setActiveTab={setStudentTab}
+                  />
                 )}
                 {user.role === 'PARENT' && (
-                  <ParentPortal parentProfile={user.profile} addNotification={addNotification} theme={theme} toggleTheme={toggleTheme} user={user} />
+                  <ParentPortal 
+                    parentProfile={user.profile} 
+                    addNotification={addNotification} 
+                    theme={theme} 
+                    toggleTheme={toggleTheme} 
+                    user={user}
+                    activeTab={studentTab === 'settings' ? 'settings' : undefined}
+                    setActiveTab={setStudentTab}
+                  />
                 )}
                 {user.role === 'FACULTY' && (
-                  <FacultyPortal facultyProfile={user.profile} addNotification={addNotification} theme={theme} toggleTheme={toggleTheme} />
+                  <FacultyPortal 
+                    facultyProfile={user.profile} 
+                    addNotification={addNotification} 
+                    theme={theme} 
+                    toggleTheme={toggleTheme} 
+                    user={user}
+                    activeTab={studentTab === 'settings' ? 'settings' : undefined}
+                    setActiveTab={setStudentTab}
+                  />
                 )}
                 {user.role === 'STUDENT' && (
                   <StudentPortal 

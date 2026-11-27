@@ -3,11 +3,25 @@ import api from '../utils/api';
 import {
   Users, UserCheck, Calendar, Clock, Award, AlertTriangle, AlertCircle, CheckCircle, 
   CreditCard, BookOpen, Send, Phone, Mail, MessageSquare, ChevronRight, Download, 
-  Printer, ShieldAlert, Sparkles, RefreshCw, Bell, FileText, Check, ArrowRight
+  Printer, ShieldAlert, Sparkles, RefreshCw, Bell, FileText, Check, ArrowRight,
+  PanelLeftClose, PanelLeftOpen, Menu, Settings
 } from 'lucide-react';
+import SettingsView from './SettingsView';
 
-export default function ParentPortal({ parentProfile, addNotification, theme, toggleTheme, user }) {
-  const [activeTab, setActiveTab] = useState('overview');
+export default function ParentPortal({ 
+  parentProfile, 
+  addNotification, 
+  theme = 'light', 
+  toggleTheme = () => {}, 
+  user,
+  activeTab: propActiveTab,
+  setActiveTab: propSetActiveTab
+}) {
+  const [internalActiveTab, setInternalActiveTab] = useState('overview');
+  const activeTab = propActiveTab !== undefined && propActiveTab !== '' ? propActiveTab : internalActiveTab;
+  const setActiveTab = propSetActiveTab || setInternalActiveTab;
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [children, setChildren] = useState([]);
   const [selectedChildId, setSelectedChildId] = useState('');
   const [loading, setLoading] = useState(true);
@@ -169,6 +183,7 @@ export default function ParentPortal({ parentProfile, addNotification, theme, to
     { id: 'timetable', label: 'Class Timetable', icon: Calendar },
     { id: 'faculty_contact', label: 'Faculty Inquiries', icon: MessageSquare },
     { id: 'notices', label: 'Campus Notices', icon: Bell },
+    { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
   if (loading) {
@@ -195,78 +210,149 @@ export default function ParentPortal({ parentProfile, addNotification, theme, to
   }
 
   return (
-    <div className="space-y-6 pb-12 animate-fade-in-up">
-      {/* Top Banner: Parent Identity & Child Switcher */}
-      <div className="bg-gradient-to-r from-blue-700 via-indigo-700 to-indigo-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg relative overflow-hidden text-left">
-        <div className="absolute right-0 top-0 w-80 h-80 bg-white/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider text-indigo-200 border border-white/10">
-              <Users className="w-3.5 h-3.5" />
-              <span>Parent & Guardian Portal</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold font-heading tracking-tight">
-              Welcome, {user?.name || 'Parent'}
-            </h1>
-            <p className="text-xs sm:text-sm text-indigo-200/90 max-w-xl leading-relaxed">
-              Real-time academic monitoring, attendance tracking with low attendance alerts, fee receipts, and faculty communications for your ward.
-            </p>
+    <div className="flex flex-col lg:flex-row min-h-screen gap-6 items-start text-left relative w-full">
+      {/* Mobile Nav Bar Toggle */}
+      <div className="lg:hidden w-full bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
+        <button
+          onClick={() => setIsMobileNavOpen(!isMobileNavOpen)}
+          className="flex items-center space-x-2 text-slate-700 dark:text-slate-200 font-bold text-xs"
+        >
+          <Menu className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          <span>Parent Navigation</span>
+        </button>
+        <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 font-mono">
+          {tabs.find((t) => t.id === activeTab)?.label}
+        </span>
+      </div>
+
+      {/* Collapsible Left Sidebar */}
+      <aside
+        className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm transition-all duration-300 flex flex-col justify-between p-3 shrink-0 ${
+          isMobileNavOpen ? 'block w-full' : 'hidden lg:flex'
+        } ${isSidebarCollapsed ? 'lg:w-16' : 'lg:w-64'} sticky top-6 z-30`}
+      >
+        <div className="space-y-4">
+          <div className="flex items-center justify-between px-2 py-1.5 border-b border-slate-100 dark:border-slate-800 pb-3">
+            {!isSidebarCollapsed && (
+              <div className="flex items-center space-x-2 text-slate-800 dark:text-slate-200">
+                <Users className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <span className="text-xs font-extrabold uppercase tracking-wider font-heading">Parent Portal</span>
+              </div>
+            )}
+            <button
+              onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+              className="p-1.5 text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all hidden lg:block mx-auto lg:mx-0"
+              title={isSidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+            >
+              {isSidebarCollapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
+            </button>
           </div>
 
-          {/* Child Switcher Pill */}
-          <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/10 min-w-[280px]">
-            <div className="text-[10px] uppercase font-bold tracking-wider text-indigo-200 mb-2">
-              Viewing Ward / Student:
+          {/* Active Ward Selector Card inside Sidebar */}
+          {!isSidebarCollapsed && (
+            <div className="p-3 bg-slate-50 dark:bg-slate-850 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+              <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500">
+                Active Ward / Student
+              </div>
+              {children.length > 1 ? (
+                <select
+                  value={selectedChildId}
+                  onChange={(e) => setSelectedChildId(e.target.value)}
+                  className="w-full p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
+                >
+                  {children.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.user?.name} ({c.rollNumber})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div>
+                  <div className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                    {currentChild?.user?.name}
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                    {currentChild?.rollNumber} • {currentChild?.course?.code || currentChild?.department?.code}
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="space-y-2">
-              {children.map((child) => {
-                const isSelected = child.id === selectedChildId;
-                return (
+          )}
+
+          {/* Navigation Tabs */}
+          <nav className="space-y-1">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setIsMobileNavOpen(false);
+                  }}
+                  title={isSidebarCollapsed ? tab.label : ''}
+                  className={`w-full flex items-center ${
+                    isSidebarCollapsed ? 'lg:justify-center px-3 py-3' : 'space-x-3 px-3 py-2.5'
+                  } text-xs font-semibold rounded-xl transition-all ${
+                    isActive
+                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200 dark:shadow-none font-bold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-850'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 flex-shrink-0" />
+                  {(!isSidebarCollapsed || isMobileNavOpen) && <span className="truncate">{tab.label}</span>}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </aside>
+
+      {/* Right Main Content Area */}
+      <div className="flex-1 w-full space-y-6 min-w-0">
+        {/* Ward Header Summary Banner */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center space-x-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-lg border border-indigo-100 dark:border-indigo-900/50">
+              {currentChild?.user?.name ? currentChild.user.name[0] : 'S'}
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <h2 className="text-base sm:text-lg font-bold font-heading text-slate-900 dark:text-white">
+                  {currentChild?.user?.name || 'Student Ward'}
+                </h2>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono">
+                  {currentChild?.rollNumber}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {currentChild?.course?.name || currentChild?.department?.name} • Semester {currentChild?.semester?.number || 1} • Section {currentChild?.section || 'A'}
+              </p>
+            </div>
+          </div>
+
+          {children.length > 1 && (
+            <div className="flex items-center space-x-2">
+              <span className="text-xs text-slate-400 font-medium">Switch Ward:</span>
+              <div className="flex space-x-1.5">
+                {children.map((c) => (
                   <button
-                    key={child.id}
-                    onClick={() => setSelectedChildId(child.id)}
-                    className={`w-full p-2.5 rounded-xl text-left flex items-center justify-between transition-all ${
-                      isSelected
-                        ? 'bg-white text-indigo-950 font-bold shadow-md'
-                        : 'bg-white/10 text-white hover:bg-white/20'
+                    key={c.id}
+                    onClick={() => setSelectedChildId(c.id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                      c.id === selectedChildId
+                        ? 'bg-indigo-600 text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
-                    <div>
-                      <div className="text-xs font-semibold">{child.user?.name}</div>
-                      <div className="text-[10px] opacity-80 font-mono">
-                        {child.rollNumber} • {child.department?.code} (Sem {child.semester?.number})
-                      </div>
-                    </div>
-                    {isSelected && <Check className="w-4 h-4 text-indigo-600" />}
+                    {c.user?.name?.split(' ')[0]}
                   </button>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div className="flex items-center space-x-1.5 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800 scrollbar-none">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center space-x-2 px-4 py-2.5 rounded-2xl font-bold text-xs transition-all whitespace-nowrap shadow-2xs ${
-                isActive
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-850 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
 
       {/* ========================================================================= */}
       {/* TAB 1: OVERVIEW */}
@@ -924,6 +1010,21 @@ export default function ParentPortal({ parentProfile, addNotification, theme, to
           </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* TAB 8: SETTINGS & PREFERENCES */}
+      {/* ========================================================================= */}
+      {activeTab === 'settings' && (
+        <SettingsView
+          user={user}
+          profile={parentProfile}
+          addNotification={addNotification}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          child={currentChild}
+        />
+      )}
+      </div>
     </div>
   );
 }

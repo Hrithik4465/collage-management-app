@@ -2,11 +2,21 @@ import React, { useState, useEffect } from 'react';
 import api from '../utils/api';
 import * as XLSX from 'xlsx';
 import { 
-  Users, GraduationCap, Building2, BookOpen, Calendar, Bell, Plus, Edit2, Trash2, Search, Filter, Book, Save, CheckSquare, Shield, Key, Power, FileSpreadsheet, Download, Upload, CheckCircle, AlertCircle, X, BarChart2, FileText, CreditCard, DollarSign, PanelLeftClose, PanelLeftOpen, Menu
+  Users, GraduationCap, Building2, BookOpen, Calendar, Bell, Plus, Edit2, Trash2, Search, Filter, Book, Save, CheckSquare, Shield, Key, Power, FileSpreadsheet, Download, Upload, CheckCircle, AlertCircle, X, BarChart2, FileText, CreditCard, DollarSign, PanelLeftClose, PanelLeftOpen, Menu, Settings
 } from 'lucide-react';
+import SettingsView from './SettingsView';
 
-export default function AdminPortal({ user, addNotification }) {
-  const [activeTab, setActiveTab] = useState('users');
+export default function AdminPortal({ 
+  user, 
+  addNotification,
+  theme = 'light',
+  toggleTheme = () => {},
+  activeTab: propActiveTab,
+  setActiveTab: propSetActiveTab
+}) {
+  const [internalActiveTab, setInternalActiveTab] = useState('users');
+  const activeTab = propActiveTab !== undefined && propActiveTab !== '' ? propActiveTab : internalActiveTab;
+  const setActiveTab = propSetActiveTab || setInternalActiveTab;
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [stats, setStats] = useState({ students: 0, faculty: 0, courses: 0, departments: 0, attendanceRate: 100 });
@@ -676,7 +686,8 @@ export default function AdminPortal({ user, addNotification }) {
     { id: 'fees', label: 'Fee Status', icon: CreditCard },
     { id: 'academics', label: 'Academics Config', icon: BookOpen },
     { id: 'timetable', label: 'Timetable Builder', icon: Calendar },
-    { id: 'notices', label: 'Notices', icon: Bell }
+    { id: 'notices', label: 'Notices', icon: Bell },
+    { id: 'settings', label: 'Settings', icon: Settings }
   ];
 
   return (
@@ -2107,6 +2118,16 @@ export default function AdminPortal({ user, addNotification }) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Tab: Settings & Preferences */}
+      {activeTab === 'settings' && (
+        <SettingsView 
+          user={user} 
+          addNotification={addNotification} 
+          theme={theme} 
+          toggleTheme={toggleTheme} 
+        />
       )}
 
       {/* --- FORM MODAL: REGISTER USER --- */}
