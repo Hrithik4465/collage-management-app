@@ -552,13 +552,13 @@ You can now authenticate directly through your institutional SSO from off-campus
   ];
 
   return (
-    <div className="flex flex-col lg:flex-row min-h-screen gap-4 sm:gap-6 items-start text-left relative w-full pb-16 lg:pb-0">
+    <div className="flex flex-col min-h-screen text-left relative w-full pb-16 lg:pb-0">
       
       {/* -------------------------------------------------------------
           LMS SUB-TABS (Matching Reference: [☰] Dashboard | Site home)
           Move 1st mark (hamburger menu) from right to left
           ------------------------------------------------------------- */}
-      <div className="w-full bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-2 sm:px-4 flex items-center space-x-3 sm:space-x-6 -mt-1 mb-2">
+      <div className="w-full bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-2 sm:px-4 flex items-center space-x-3 sm:space-x-6 -mt-1 mb-4">
         {/* Quick Menu Opener moved from right to left */}
         <button
           onClick={() => setIsMobileNavOpen(true)}
@@ -598,6 +598,9 @@ You can now authenticate directly through your institutional SSO from off-campus
           </button>
         </div>
       </div>
+
+      {/* Main Two-Column Row Layout: Sidebar on Left, Content on Right */}
+      <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 items-start w-full">
 
       {/* -------------------------------------------------------------
           MOBILE SLIDE-OVER DRAWER MODAL
@@ -2607,6 +2610,7 @@ You can now authenticate directly through your institutional SSO from off-campus
         </div>
       )}
 
+      </div>
       </div>
 
       {/* -------------------------------------------------------------
