@@ -881,40 +881,40 @@ You can now authenticate directly through your institutional SSO from off-campus
               {/* Row 1: Profile & Attendance Widget */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Profile Card */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-6 flex flex-col justify-between text-left relative overflow-hidden transition-colors">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-6 flex flex-col justify-between text-left relative overflow-hidden transition-colors min-w-0">
                   <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-50 dark:bg-indigo-950/40 rounded-full translate-x-8 -translate-y-8 flex-shrink-0" />
-                  <div className="relative">
+                  <div className="relative min-w-0">
                     <span className="bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/50 px-3 py-1 rounded-full text-xs font-bold font-mono">
                       {studentProfile.rollNumber}
                     </span>
-                    <h3 className="text-xl font-bold font-heading text-slate-800 dark:text-white mt-3">{studentProfile.user?.name}</h3>
-                    <div className="text-sm text-slate-400 dark:text-slate-400 mt-1">{studentProfile.user?.email}</div>
+                    <h3 className="text-xl font-bold font-heading text-slate-800 dark:text-white mt-3 truncate">{studentProfile.user?.name}</h3>
+                    <div className="text-sm text-slate-400 dark:text-slate-400 mt-1 truncate">{studentProfile.user?.email}</div>
                     
-                    <div className="mt-6 space-y-2 text-xs text-slate-500 dark:text-slate-300">
-                      <div>
+                    <div className="mt-6 space-y-2 text-xs text-slate-500 dark:text-slate-300 min-w-0">
+                      <div className="truncate">
                         <span className="font-semibold text-slate-700 dark:text-slate-200">Course:</span> {studentProfile.course?.name}
                       </div>
-                      <div>
+                      <div className="truncate">
                         <span className="font-semibold text-slate-700 dark:text-slate-200">Section:</span> {studentProfile.section}
                       </div>
-                      <div>
+                      <div className="truncate">
                         <span className="font-semibold text-slate-700 dark:text-slate-200">Semester:</span> {studentProfile.semester?.name}
                       </div>
                     </div>
                   </div>
-                  <div className="border-t border-slate-100 dark:border-slate-800 pt-3 mt-4 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                  <div className="border-t border-slate-100 dark:border-slate-800 pt-3 mt-4 text-xs font-semibold text-indigo-600 dark:text-indigo-400 truncate">
                     Status: Active Academic Term
                   </div>
                 </div>
 
                 {/* Overall Attendance Circle Widget */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-6 flex items-center justify-between text-left transition-colors">
-                  <div className="space-y-2">
-                    <h3 className="text-lg font-bold font-heading text-slate-800 dark:text-white">Overall Attendance</h3>
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-6 flex items-center justify-between text-left transition-colors min-w-0 overflow-hidden">
+                  <div className="space-y-2 min-w-0 flex-1 pr-3">
+                    <h3 className="text-lg font-bold font-heading text-slate-800 dark:text-white truncate">Overall Attendance</h3>
                     <p className="text-slate-400 dark:text-slate-400 text-xs leading-relaxed">
                       Requirement is &ge;75% for exam authorization.
                     </p>
-                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-300 pt-2">
+                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-300 pt-2 truncate">
                       Attended: {attendance.totalPresent} / {attendance.totalClasses} classes
                     </div>
                   </div>
@@ -1086,13 +1086,13 @@ You can now authenticate directly through your institutional SSO from off-campus
               </div>
             ) : (
               attendance.subjects.map((sub) => (
-                <div key={sub.subjectId} className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col justify-between text-left space-y-4">
-                  <div>
-                    <span className="text-[10px] font-mono bg-white border border-slate-100 px-2 py-0.5 rounded text-slate-400 uppercase font-bold">
+                <div key={sub.subjectId} className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700/60 flex flex-col justify-between text-left space-y-4 min-w-0 overflow-hidden shadow-2xs">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded text-slate-500 uppercase font-bold">
                       {sub.subjectCode}
                     </span>
-                    <h3 className="font-bold text-slate-800 text-sm mt-2 line-clamp-1">{sub.subjectName}</h3>
-                    <div className="text-xs text-slate-400 mt-1">
+                    <h3 className="font-bold text-slate-800 dark:text-white text-sm mt-2 truncate" title={sub.subjectName}>{sub.subjectName}</h3>
+                    <div className="text-xs text-slate-400 mt-1 truncate">
                       Marked Classes: {sub.total} (Attended: {sub.present})
                     </div>
                   </div>

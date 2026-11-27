@@ -770,54 +770,54 @@ export default function AdminPortal({ user, addNotification }) {
       )}
 
       {/* Top dashboard summary cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center space-x-4 glow-border transition-all">
-          <div className="bg-indigo-50 text-indigo-600 rounded-xl p-3">
-            <Users className="w-6 h-6" />
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5 sm:gap-4 w-full">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-4.5 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center space-x-3.5 min-w-0 transition-all hover:shadow-md">
+          <div className="bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-xl p-2.5 shrink-0">
+            <Users className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider">Students</div>
-            <div className="text-2xl font-bold font-heading text-slate-800">{stats.students}</div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center space-x-4 glow-border transition-all">
-          <div className="bg-emerald-50 text-emerald-600 rounded-xl p-3">
-            <GraduationCap className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider">Faculty</div>
-            <div className="text-2xl font-bold font-heading text-slate-800">{stats.faculty}</div>
+          <div className="min-w-0 flex-1">
+            <div className="text-slate-400 dark:text-slate-400 text-[11px] font-bold uppercase tracking-wider truncate">Students</div>
+            <div className="text-xl sm:text-2xl font-black font-heading text-slate-800 dark:text-white truncate">{stats.students}</div>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center space-x-4 glow-border transition-all">
-          <div className="bg-amber-50 text-amber-600 rounded-xl p-3">
-            <Building2 className="w-6 h-6" />
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-4.5 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center space-x-3.5 min-w-0 transition-all hover:shadow-md">
+          <div className="bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl p-2.5 shrink-0">
+            <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider">Departments</div>
-            <div className="text-2xl font-bold font-heading text-slate-800">{stats.departments}</div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center space-x-4 glow-border transition-all">
-          <div className="bg-sky-50 text-sky-600 rounded-xl p-3">
-            <BookOpen className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider">Courses</div>
-            <div className="text-2xl font-bold font-heading text-slate-800">{stats.courses}</div>
+          <div className="min-w-0 flex-1">
+            <div className="text-slate-400 dark:text-slate-400 text-[11px] font-bold uppercase tracking-wider truncate">Faculty</div>
+            <div className="text-xl sm:text-2xl font-black font-heading text-slate-800 dark:text-white truncate">{stats.faculty}</div>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center space-x-4 col-span-2 lg:col-span-1 glow-border transition-all">
-          <div className="bg-pink-50 text-pink-600 rounded-xl p-3">
-            <CheckSquare className="w-6 h-6" />
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-4.5 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center space-x-3.5 min-w-0 transition-all hover:shadow-md">
+          <div className="bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 rounded-xl p-2.5 shrink-0">
+            <Building2 className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider">Attendance</div>
-            <div className="text-2xl font-bold font-heading text-slate-800">{stats.attendanceRate}%</div>
+          <div className="min-w-0 flex-1">
+            <div className="text-slate-400 dark:text-slate-400 text-[11px] font-bold uppercase tracking-wider truncate" title="Departments">Departments</div>
+            <div className="text-xl sm:text-2xl font-black font-heading text-slate-800 dark:text-white truncate">{stats.departments}</div>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-4.5 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center space-x-3.5 min-w-0 transition-all hover:shadow-md">
+          <div className="bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 rounded-xl p-2.5 shrink-0">
+            <BookOpen className="w-5 h-5 sm:w-6 sm:h-6" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-slate-400 dark:text-slate-400 text-[11px] font-bold uppercase tracking-wider truncate">Courses</div>
+            <div className="text-xl sm:text-2xl font-black font-heading text-slate-800 dark:text-white truncate">{stats.courses}</div>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-4.5 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center space-x-3.5 col-span-2 sm:col-span-1 xl:col-span-1 min-w-0 transition-all hover:shadow-md">
+          <div className="bg-pink-50 dark:bg-pink-950/60 text-pink-600 dark:text-pink-400 rounded-xl p-2.5 shrink-0">
+            <CheckSquare className="w-5 h-5 sm:w-6 sm:h-6" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-slate-400 dark:text-slate-400 text-[11px] font-bold uppercase tracking-wider truncate">Attendance</div>
+            <div className="text-xl sm:text-2xl font-black font-heading text-slate-800 dark:text-white truncate">{stats.attendanceRate}%</div>
           </div>
         </div>
       </div>
@@ -1047,33 +1047,33 @@ export default function AdminPortal({ user, addNotification }) {
 
           {/* Metric Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center space-x-3">
-              <div className="bg-indigo-600 text-white p-3 rounded-xl">
-                <BarChart2 className="w-6 h-6" />
+            <div className="p-4 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/40 rounded-2xl flex items-center space-x-3.5 min-w-0 overflow-hidden">
+              <div className="bg-indigo-600 text-white p-2.5 rounded-xl shrink-0">
+                <BarChart2 className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div>
-                <div className="text-xs font-semibold text-indigo-900 uppercase tracking-wider">Overall College Attendance</div>
-                <div className="text-2xl font-bold text-indigo-950 font-heading">{attendanceReport.overallAttendance}%</div>
-              </div>
-            </div>
-
-            <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-center space-x-3">
-              <div className="bg-amber-600 text-white p-3 rounded-xl">
-                <Users className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-amber-900 uppercase tracking-wider">Total Tracked Students</div>
-                <div className="text-2xl font-bold text-amber-950 font-heading">{attendanceReport.studentsReport?.length || 0}</div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-indigo-900 dark:text-indigo-300 uppercase tracking-wider truncate">Overall College Attendance</div>
+                <div className="text-2xl font-black text-indigo-950 dark:text-white font-heading truncate">{attendanceReport.overallAttendance}%</div>
               </div>
             </div>
 
-            <div className="p-4 bg-rose-50 border border-rose-100 rounded-2xl flex items-center space-x-3">
-              <div className="bg-rose-600 text-white p-3 rounded-xl">
-                <AlertCircle className="w-6 h-6" />
+            <div className="p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-900/40 rounded-2xl flex items-center space-x-3.5 min-w-0 overflow-hidden">
+              <div className="bg-amber-600 text-white p-2.5 rounded-xl shrink-0">
+                <Users className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div>
-                <div className="text-xs font-semibold text-rose-900 uppercase tracking-wider">Low Attendance Watchlist (&lt;75%)</div>
-                <div className="text-2xl font-bold text-rose-950 font-heading">{attendanceReport.lowAttendanceWatchlist?.length || 0}</div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-amber-900 dark:text-amber-300 uppercase tracking-wider truncate">Total Tracked Students</div>
+                <div className="text-2xl font-black text-amber-950 dark:text-white font-heading truncate">{attendanceReport.studentsReport?.length || 0}</div>
+              </div>
+            </div>
+
+            <div className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-100 dark:border-rose-900/40 rounded-2xl flex items-center space-x-3.5 min-w-0 overflow-hidden">
+              <div className="bg-rose-600 text-white p-2.5 rounded-xl shrink-0">
+                <AlertCircle className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-rose-900 dark:text-rose-300 uppercase tracking-wider truncate">Low Attendance Watchlist (&lt;75%)</div>
+                <div className="text-2xl font-black text-rose-950 dark:text-white font-heading truncate">{attendanceReport.lowAttendanceWatchlist?.length || 0}</div>
               </div>
             </div>
           </div>

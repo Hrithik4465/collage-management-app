@@ -291,16 +291,16 @@ export default function ParentPortal({ parentProfile, addNotification, theme, to
           {/* KPI Cards Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Card 1: Attendance */}
-            <div className="bg-white dark:bg-slate-850 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="bg-white dark:bg-slate-850 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2 min-w-0 overflow-hidden">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-semibold uppercase tracking-wider">Attendance Rate</span>
-                <UserCheck className={`w-5 h-5 ${overviewData.attendance.isAttendanceLow ? 'text-rose-600' : 'text-emerald-600'}`} />
+                <span className="text-xs font-semibold uppercase tracking-wider truncate">Attendance Rate</span>
+                <UserCheck className={`w-5 h-5 shrink-0 ${overviewData.attendance.isAttendanceLow ? 'text-rose-600' : 'text-emerald-600'}`} />
               </div>
-              <div className="flex items-baseline space-x-2">
-                <span className={`text-3xl font-extrabold font-heading ${overviewData.attendance.isAttendanceLow ? 'text-rose-600' : 'text-slate-900 dark:text-white'}`}>
+              <div className="flex items-baseline space-x-2 min-w-0">
+                <span className={`text-3xl font-extrabold font-heading truncate ${overviewData.attendance.isAttendanceLow ? 'text-rose-600' : 'text-slate-900 dark:text-white'}`}>
                   {overviewData.attendance.percentage}%
                 </span>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-slate-500 truncate">
                   ({overviewData.attendance.presentClasses}/{overviewData.attendance.totalClasses} classes)
                 </span>
               </div>
@@ -310,36 +310,36 @@ export default function ParentPortal({ parentProfile, addNotification, theme, to
                   style={{ width: `${Math.min(overviewData.attendance.percentage, 100)}%` }}
                 />
               </div>
-              <div className="text-[11px] text-slate-400">
+              <div className="text-[11px] text-slate-400 truncate">
                 {overviewData.attendance.isAttendanceLow ? '⚠️ Below mandatory 75%' : '✓ Good Standing (≥ 75%)'}
               </div>
             </div>
 
             {/* Card 2: Academic Aggregate */}
-            <div className="bg-white dark:bg-slate-850 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="bg-white dark:bg-slate-850 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2 min-w-0 overflow-hidden">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-semibold uppercase tracking-wider">Academic Score</span>
-                <Award className="w-5 h-5 text-indigo-600" />
+                <span className="text-xs font-semibold uppercase tracking-wider truncate">Academic Score</span>
+                <Award className="w-5 h-5 text-indigo-600 shrink-0" />
               </div>
-              <div className="flex items-baseline space-x-2">
-                <span className="text-3xl font-extrabold font-heading text-slate-900 dark:text-white">
+              <div className="flex items-baseline space-x-2 min-w-0">
+                <span className="text-3xl font-extrabold font-heading text-slate-900 dark:text-white truncate">
                   {overviewData.academics.overallPercentage}%
                 </span>
-                <span className="text-xs text-slate-500">aggregate</span>
+                <span className="text-xs text-slate-500 truncate">aggregate</span>
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 Evaluated across {overviewData.academics.totalSubjectsEvaluated} published subjects
               </div>
             </div>
 
             {/* Card 3: Pending Fees */}
-            <div className="bg-white dark:bg-slate-850 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="bg-white dark:bg-slate-850 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2 min-w-0 overflow-hidden">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-semibold uppercase tracking-wider">Fee Clearance</span>
-                <CreditCard className={`w-5 h-5 ${overviewData.fees.hasPendingDues ? 'text-amber-600' : 'text-emerald-600'}`} />
+                <span className="text-xs font-semibold uppercase tracking-wider truncate">Fee Clearance</span>
+                <CreditCard className={`w-5 h-5 shrink-0 ${overviewData.fees.hasPendingDues ? 'text-amber-600' : 'text-emerald-600'}`} />
               </div>
-              <div className="flex items-baseline space-x-2">
-                <span className={`text-3xl font-extrabold font-heading ${overviewData.fees.hasPendingDues ? 'text-amber-600' : 'text-emerald-600'}`}>
+              <div className="flex items-baseline space-x-2 min-w-0">
+                <span className={`text-3xl font-extrabold font-heading truncate ${overviewData.fees.hasPendingDues ? 'text-amber-600' : 'text-emerald-600'}`}>
                   ₹{overviewData.fees.pendingAmount.toLocaleString('en-IN')}
                 </span>
               </div>
